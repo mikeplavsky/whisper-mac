@@ -5,7 +5,6 @@ struct ContentView: View {
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
     @State private var microphonePermissionGranted = false
-    @State private var systemEventsPermissionGranted = false
     @State private var transcription: String = ""
     @State private var isTranscribing = false
     @State private var errorMessage: String?
@@ -43,18 +42,6 @@ struct ContentView: View {
             if !microphonePermissionGranted {
                 Button("Request Microphone Access") {
                     requestMicrophoneAccess()
-                }
-                .padding()
-            } else if !systemEventsPermissionGranted {
-                VStack(spacing: 10) {
-                    Text("Accessibility Permission Required")
-                        .font(.headline)
-                    Text("To type out transcribed text, Whisperer needs permission to control your computer.")
-                        .multilineTextAlignment(.center)
-                        .foregroundColor(.secondary)
-                    Button("Open System Settings") {
-                        requestSystemEventsAccess()
-                    }
                 }
                 .padding()
             } else {
@@ -112,13 +99,12 @@ struct ContentView: View {
         }
         .padding()
         .onAppear {
-            checkPermissions()
+            checkMicrophonePermission()
             showApiKeyInput = apiKey.isEmpty
         }
     }
 
-    private func checkPermissions() {
-        // Check microphone permission
+    private func checkMicrophonePermission() {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized:
             microphonePermissionGranted = true
@@ -127,10 +113,6 @@ struct ContentView: View {
         @unknown default:
             microphonePermissionGranted = false
         }
-        
-        // Check System Events permission
-        let trusted = AXIsProcessTrusted()
-        systemEventsPermissionGranted = trusted
     }
 
     private func requestMicrophoneAccess() {
@@ -139,11 +121,6 @@ struct ContentView: View {
                 microphonePermissionGranted = granted
             }
         }
-    }
-    
-    private func requestSystemEventsAccess() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        AXIsProcessTrustedWithOptions(options)
     }
 
     func startRecording() {
@@ -167,34 +144,6 @@ struct ContentView: View {
         } catch {
             errorMessage =
                 "Failed to start recording: \(error.localizedDescription)"
-        }
-    }
-
-    private func runAppleScript(with text: String) {
-        // Check System Events permission before running the script
-        guard systemEventsPermissionGranted else {
-            errorMessage = "System Events permission not granted"
-            return
-        }
-        
-        let script = """
-            set originalClipboard to (the clipboard)
-            set the clipboard to "\(text.replacingOccurrences(of: "\"", with: "\\\""))"
-            tell application "System Events"
-                keystroke "v" using command down
-            end tell
-            delay 0.1
-            set the clipboard to originalClipboard
-        """
-        
-        var error: NSDictionary?
-        if let scriptObject = NSAppleScript(source: script) {
-            scriptObject.executeAndReturnError(&error)
-            if let error = error {
-                DispatchQueue.main.async {
-                    errorMessage = "AppleScript error: \(error["NSAppleScriptErrorMessage"] as? String ?? "Unknown error")"
-                }
-            }
         }
     }
 
@@ -225,7 +174,7 @@ struct ContentView: View {
                     transcription = transcriptionText
                     isTranscribing = false
                     errorMessage = nil
-                    runAppleScript(with: transcriptionText)
+                    KeyboardManager.typeText(transcriptionText)
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {

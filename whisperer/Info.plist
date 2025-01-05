@@ -4,5 +4,9 @@
 <dict>
     <key>NSMicrophoneUsageDescription</key>
     <string>We need access to your microphone to record audio.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Needs to insert text into other apps using Accessibility.</string>
+	<key>Privacy - Accessibility Usage Description</key>
+	<string>This app needs accessibility access to...</string>
 </dict>
 </plist>

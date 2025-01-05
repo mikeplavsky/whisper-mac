@@ -12,6 +12,8 @@ struct ContentView: View {
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
     @State private var showApiKeyInput: Bool = false
     @State private var tempApiKey: String = ""
+    
+    private let keyboardMonitor = KeyboardMonitor()
 
     var body: some View {
         VStack(spacing: 20) {
@@ -38,6 +40,9 @@ struct ContentView: View {
                 .imageScale(.large)
                 .foregroundStyle(.tint)
             Text("Whisperer")
+            Text("Press the Globe key (fn) to start/stop recording")
+                .font(.caption)
+                .foregroundColor(.secondary)
 
             if !microphonePermissionGranted {
                 Button("Request Microphone Access") {
@@ -45,22 +50,6 @@ struct ContentView: View {
                 }
                 .padding()
             } else {
-                Button(action: {
-                    if isRecording {
-                        stopRecording()
-                    } else {
-                        startRecording()
-                    }
-                    isRecording.toggle()
-                }) {
-                    Text(isRecording ? "Stop Recording" : "Start Recording")
-                        .foregroundColor(.white)
-                        .padding()
-                        .background(isRecording ? Color.red : Color.blue)
-                        .cornerRadius(10)
-                }
-                .disabled(apiKey.isEmpty)
-
                 if !transcription.isEmpty {
                     Text("Transcription:")
                         .font(.headline)
@@ -101,6 +90,20 @@ struct ContentView: View {
         .onAppear {
             checkMicrophonePermission()
             showApiKeyInput = apiKey.isEmpty
+            setupKeyboardMonitor()
+        }
+    }
+
+    private func setupKeyboardMonitor() {
+        keyboardMonitor.onGlobeKeyPress = {
+            guard microphonePermissionGranted && !apiKey.isEmpty else { return }
+            
+            if isRecording {
+                stopRecording()
+            } else {
+                startRecording()
+            }
+            isRecording.toggle()
         }
     }
 

@@ -9,8 +9,6 @@ class KeyboardManager {
                print("Failed to create event source")
                return
            }
-
-           usleep(1000000)
         
            for char in text {
                let unicodeString = String(char)

@@ -4,7 +4,8 @@ import SwiftUI
 struct ContentView: View {
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
-    @State private var permissionGranted = false
+    @State private var microphonePermissionGranted = false
+    @State private var systemEventsPermissionGranted = false
     @State private var transcription: String = ""
     @State private var isTranscribing = false
     @State private var errorMessage: String?
@@ -39,7 +40,24 @@ struct ContentView: View {
                 .foregroundStyle(.tint)
             Text("Whisperer")
 
-            if permissionGranted {
+            if !microphonePermissionGranted {
+                Button("Request Microphone Access") {
+                    requestMicrophoneAccess()
+                }
+                .padding()
+            } else if !systemEventsPermissionGranted {
+                VStack(spacing: 10) {
+                    Text("Accessibility Permission Required")
+                        .font(.headline)
+                    Text("To type out transcribed text, Whisperer needs permission to control your computer.")
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.secondary)
+                    Button("Open System Settings") {
+                        requestSystemEventsAccess()
+                    }
+                }
+                .padding()
+            } else {
                 Button(action: {
                     if isRecording {
                         stopRecording()
@@ -90,36 +108,42 @@ struct ContentView: View {
                     }
                     .padding()
                 }
-            } else {
-                Button("Request Microphone Access") {
-                    requestMicrophoneAccess()
-                }
             }
         }
         .padding()
         .onAppear {
-            checkMicrophonePermission()
+            checkPermissions()
             showApiKeyInput = apiKey.isEmpty
         }
     }
 
-    private func checkMicrophonePermission() {
+    private func checkPermissions() {
+        // Check microphone permission
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized:
-            permissionGranted = true
+            microphonePermissionGranted = true
         case .notDetermined, .denied, .restricted:
-            permissionGranted = false
+            microphonePermissionGranted = false
         @unknown default:
-            permissionGranted = false
+            microphonePermissionGranted = false
         }
+        
+        // Check System Events permission
+        let trusted = AXIsProcessTrusted()
+        systemEventsPermissionGranted = trusted
     }
 
     private func requestMicrophoneAccess() {
         AVCaptureDevice.requestAccess(for: .audio) { granted in
             DispatchQueue.main.async {
-                permissionGranted = granted
+                microphonePermissionGranted = granted
             }
         }
+    }
+    
+    private func requestSystemEventsAccess() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        AXIsProcessTrustedWithOptions(options)
     }
 
     func startRecording() {
@@ -147,8 +171,20 @@ struct ContentView: View {
     }
 
     private func runAppleScript(with text: String) {
+        // Check System Events permission before running the script
+        guard systemEventsPermissionGranted else {
+            errorMessage = "System Events permission not granted"
+            return
+        }
+        
         let script = """
-            tell application "System Events" to keystroke "\(text.replacingOccurrences(of: "\"", with: "\\\""))"
+            set originalClipboard to (the clipboard)
+            set the clipboard to "\(text.replacingOccurrences(of: "\"", with: "\\\""))"
+            tell application "System Events"
+                keystroke "v" using command down
+            end tell
+            delay 0.1
+            set the clipboard to originalClipboard
         """
         
         var error: NSDictionary?

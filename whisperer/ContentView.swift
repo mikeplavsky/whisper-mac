@@ -61,8 +61,8 @@ struct ContentView: View {
         let fileURL = directory.appendingPathComponent(fileName)
         let settings = [
             AVFormatIDKey: Int(kAudioFormatLinearPCM),
-            AVSampleRateKey: 44100,
-            AVNumberOfChannelsKey: 1,
+            AVSampleRateKey: 48000,
+            AVNumberOfChannelsKey: 2,
             AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
         ] as [String : Any]
 

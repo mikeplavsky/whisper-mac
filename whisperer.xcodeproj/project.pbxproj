@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		279EFC902D2A0DE90004B4DC /* (null) in Resources */ = {isa = PBXBuildFile; };
+		279EFC912D2A0DE90004B4DC /* (null) in Resources */ = {isa = PBXBuildFile; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		279EFC732D2A0DE80004B4DC /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -29,9 +34,22 @@
 		279EFC7C2D2A0DE80004B4DC /* whispererUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = whispererUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		279EFCB72D2A32D90004B4DC /* Exceptions for "whisperer" folder in "whisperer" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 279EFC602D2A0DE40004B4DC /* whisperer */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		279EFC632D2A0DE40004B4DC /* whisperer */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				279EFCB72D2A32D90004B4DC /* Exceptions for "whisperer" folder in "whisperer" target */,
+			);
 			path = whisperer;
 			sourceTree = "<group>";
 		};
@@ -212,6 +230,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				279EFC902D2A0DE90004B4DC /* (null) in Resources */,
+				279EFC912D2A0DE90004B4DC /* (null) in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -398,7 +418,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"whisperer/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = whisperer/Info.plist;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

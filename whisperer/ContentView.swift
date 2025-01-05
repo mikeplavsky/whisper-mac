@@ -10,20 +10,25 @@ struct ContentView: View {
     @State private var errorMessage: String?
     @State private var apiKey: String =
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+    @State private var showApiKeyInput: Bool = false
+    @State private var tempApiKey: String = ""
 
     var body: some View {
         VStack(spacing: 20) {
-            if apiKey.isEmpty {
+            if showApiKeyInput {
                 VStack(spacing: 10) {
-                    TextField("Enter OpenAI API Key", text: $apiKey)
+                    TextField("Enter OpenAI API Key", text: $tempApiKey)
                         .textFieldStyle(.roundedBorder)
                         .padding()
 
                     Button("Save API Key") {
+                        apiKey = tempApiKey
                         UserDefaults.standard.set(
                             apiKey, forKey: "OPENAI_API_KEY")
+                        showApiKeyInput = false
+                        tempApiKey = ""
                     }
-                    .disabled(apiKey.isEmpty)
+                    .disabled(tempApiKey.isEmpty)
                 }
             }
 
@@ -71,8 +76,15 @@ struct ContentView: View {
                 if !apiKey.isEmpty {
                     Button("Clear API Key") {
                         apiKey = ""
+                        tempApiKey = ""
                         UserDefaults.standard.removeObject(
                             forKey: "OPENAI_API_KEY")
+                        showApiKeyInput = true
+                    }
+                    .padding()
+                } else {
+                    Button("Set API Key") {
+                        showApiKeyInput = true
                     }
                     .padding()
                 }
@@ -85,6 +97,7 @@ struct ContentView: View {
         .padding()
         .onAppear {
             checkMicrophonePermission()
+            showApiKeyInput = apiKey.isEmpty
         }
     }
 

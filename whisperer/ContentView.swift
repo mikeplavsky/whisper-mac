@@ -146,6 +146,22 @@ struct ContentView: View {
         }
     }
 
+    private func runAppleScript(with text: String) {
+        let script = """
+            tell application "System Events" to keystroke "\(text.replacingOccurrences(of: "\"", with: "\\\""))"
+        """
+        
+        var error: NSDictionary?
+        if let scriptObject = NSAppleScript(source: script) {
+            scriptObject.executeAndReturnError(&error)
+            if let error = error {
+                DispatchQueue.main.async {
+                    errorMessage = "AppleScript error: \(error["NSAppleScriptErrorMessage"] as? String ?? "Unknown error")"
+                }
+            }
+        }
+    }
+
     func stopRecording() {
         audioRecorder?.stop()
         let recordingURL = audioRecorder?.url
@@ -173,6 +189,7 @@ struct ContentView: View {
                     transcription = transcriptionText
                     isTranscribing = false
                     errorMessage = nil
+                    runAppleScript(with: transcriptionText)
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {

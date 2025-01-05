@@ -1,5 +1,5 @@
-import SwiftUI
 import AVFoundation
+import SwiftUI
 
 struct ContentView: View {
     @State private var isRecording = false
@@ -8,8 +8,9 @@ struct ContentView: View {
     @State private var transcription: String = ""
     @State private var isTranscribing = false
     @State private var errorMessage: String?
-    @State private var apiKey: String = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
-    
+    @State private var apiKey: String =
+        UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+
     var body: some View {
         VStack(spacing: 20) {
             if apiKey.isEmpty {
@@ -17,19 +18,20 @@ struct ContentView: View {
                     TextField("Enter OpenAI API Key", text: $apiKey)
                         .textFieldStyle(.roundedBorder)
                         .padding()
-                    
+
                     Button("Save API Key") {
-                        UserDefaults.standard.set(apiKey, forKey: "OPENAI_API_KEY")
+                        UserDefaults.standard.set(
+                            apiKey, forKey: "OPENAI_API_KEY")
                     }
                     .disabled(apiKey.isEmpty)
                 }
             }
-            
+
             Image(systemName: isRecording ? "mic.fill" : "mic")
                 .imageScale(.large)
                 .foregroundStyle(.tint)
             Text("Whisperer")
-            
+
             if permissionGranted {
                 Button(action: {
                     if isRecording {
@@ -46,7 +48,7 @@ struct ContentView: View {
                         .cornerRadius(10)
                 }
                 .disabled(apiKey.isEmpty)
-                
+
                 if !transcription.isEmpty {
                     Text("Transcription:")
                         .font(.headline)
@@ -55,21 +57,22 @@ struct ContentView: View {
                         .background(Color.gray.opacity(0.2))
                         .cornerRadius(8)
                 }
-                
+
                 if isTranscribing {
                     ProgressView("Transcribing...")
                 }
-                
+
                 if let error = errorMessage {
                     Text(error)
                         .foregroundColor(.red)
                         .padding()
                 }
-                
+
                 if !apiKey.isEmpty {
                     Button("Clear API Key") {
                         apiKey = ""
-                        UserDefaults.standard.removeObject(forKey: "OPENAI_API_KEY")
+                        UserDefaults.standard.removeObject(
+                            forKey: "OPENAI_API_KEY")
                     }
                     .padding()
                 }
@@ -84,7 +87,7 @@ struct ContentView: View {
             checkMicrophonePermission()
         }
     }
-    
+
     private func checkMicrophonePermission() {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized:
@@ -95,7 +98,7 @@ struct ContentView: View {
             permissionGranted = false
         }
     }
-    
+
     private func requestMicrophoneAccess() {
         AVCaptureDevice.requestAccess(for: .audio) { granted in
             DispatchQueue.main.async {
@@ -108,20 +111,23 @@ struct ContentView: View {
         let fileName = "recording.wav"
         let directory = FileManager.default.homeDirectoryForCurrentUser
         let fileURL = directory.appendingPathComponent(fileName)
-        let settings = [
-            AVFormatIDKey: Int(kAudioFormatLinearPCM),
-            AVSampleRateKey: 16000,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
-        ] as [String : Any]
+        let settings =
+            [
+                AVFormatIDKey: Int(kAudioFormatLinearPCM),
+                AVSampleRateKey: 16000,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
+            ] as [String: Any]
 
         do {
-            audioRecorder = try AVAudioRecorder(url: fileURL, settings: settings)
+            audioRecorder = try AVAudioRecorder(
+                url: fileURL, settings: settings)
             audioRecorder?.prepareToRecord()
             audioRecorder?.record()
             errorMessage = nil
         } catch {
-            errorMessage = "Failed to start recording: \(error.localizedDescription)"
+            errorMessage =
+                "Failed to start recording: \(error.localizedDescription)"
         }
     }
 
@@ -129,23 +135,25 @@ struct ContentView: View {
         audioRecorder?.stop()
         let recordingURL = audioRecorder?.url
         audioRecorder = nil
-        
+
         guard let fileURL = recordingURL else {
             errorMessage = "No recording file found"
             return
         }
-        
+
         guard !apiKey.isEmpty else {
             errorMessage = "OpenAI API key not set"
             return
         }
-        
+
         isTranscribing = true
         let transcriptionService = TranscriptionService(apiKey: apiKey)
-        
+
         Task {
             do {
-                let transcriptionText = try await transcriptionService.transcribe(audioFileURL: fileURL)
+                let transcriptionText =
+                    try await transcriptionService.transcribe(
+                        audioFileURL: fileURL)
                 await MainActor.run {
                     transcription = transcriptionText
                     isTranscribing = false
@@ -153,12 +161,14 @@ struct ContentView: View {
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {
-                    errorMessage = "Invalid API key. Please check your OpenAI API key."
+                    errorMessage =
+                        "Invalid API key. Please check your OpenAI API key."
                     isTranscribing = false
                 }
             } catch {
                 await MainActor.run {
-                    errorMessage = "Transcription failed: \(error.localizedDescription)"
+                    errorMessage =
+                        "Transcription failed: \(error.localizedDescription)"
                     isTranscribing = false
                 }
             }

@@ -4,26 +4,55 @@ import AVFoundation
 struct ContentView: View {
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
-
+    @State private var permissionGranted = false
+    
     var body: some View {
         VStack {
             Image(systemName: "globe")
                 .imageScale(.large)
                 .foregroundStyle(.tint)
             Text("Whisperer")
-
-            Button(action: {
-                if isRecording {
-                    stopRecording()
-                } else {
-                    startRecording()
+            
+            if permissionGranted {
+                Button(action: {
+                    if isRecording {
+                        stopRecording()
+                    } else {
+                        startRecording()
+                    }
+                    isRecording.toggle()
+                }) {
+                    Text(isRecording ? "Stop" : "Record")
                 }
-                isRecording.toggle()
-            }) {
-                Text(isRecording ? "Stop" : "Record")
+            } else {
+                Button("Request Microphone Access") {
+                    requestMicrophoneAccess()
+                }
             }
         }
         .padding()
+        .onAppear {
+            checkMicrophonePermission()
+        }
+    }
+    
+    private func checkMicrophonePermission() {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            permissionGranted = true
+        case .notDetermined, .denied, .restricted:
+            permissionGranted = false
+        @unknown default:
+            permissionGranted = false
+        }
+    }
+    
+    private func requestMicrophoneAccess() {
+        AVCaptureDevice.requestAccess(for: .audio) { granted in
+            DispatchQueue.main.async {
+                permissionGranted = granted
+            }
+        }
     }
 
     func startRecording() {

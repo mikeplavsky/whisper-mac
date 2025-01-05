@@ -8,20 +8,21 @@ struct ContentView: View {
     @State private var transcription: String = ""
     @State private var isTranscribing = false
     @State private var errorMessage: String?
-    @AppStorage("OPENAI_API_KEY") private var apiKey = ""
-    
-    private let transcriptionService: TranscriptionService
-    
-    init() {
-        self.transcriptionService = TranscriptionService(apiKey: UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? "")
-    }
+    @State private var apiKey: String = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
     
     var body: some View {
         VStack(spacing: 20) {
             if apiKey.isEmpty {
-                TextField("Enter OpenAI API Key", text: $apiKey)
-                    .textFieldStyle(.roundedBorder)
-                    .padding()
+                VStack(spacing: 10) {
+                    TextField("Enter OpenAI API Key", text: $apiKey)
+                        .textFieldStyle(.roundedBorder)
+                        .padding()
+                    
+                    Button("Save API Key") {
+                        UserDefaults.standard.set(apiKey, forKey: "OPENAI_API_KEY")
+                    }
+                    .disabled(apiKey.isEmpty)
+                }
             }
             
             Image(systemName: isRecording ? "mic.fill" : "mic")
@@ -44,6 +45,7 @@ struct ContentView: View {
                         .background(isRecording ? Color.red : Color.blue)
                         .cornerRadius(10)
                 }
+                .disabled(apiKey.isEmpty)
                 
                 if !transcription.isEmpty {
                     Text("Transcription:")
@@ -62,6 +64,14 @@ struct ContentView: View {
                     Text(error)
                         .foregroundColor(.red)
                         .padding()
+                }
+                
+                if !apiKey.isEmpty {
+                    Button("Clear API Key") {
+                        apiKey = ""
+                        UserDefaults.standard.removeObject(forKey: "OPENAI_API_KEY")
+                    }
+                    .padding()
                 }
             } else {
                 Button("Request Microphone Access") {
@@ -125,7 +135,13 @@ struct ContentView: View {
             return
         }
         
+        guard !apiKey.isEmpty else {
+            errorMessage = "OpenAI API key not set"
+            return
+        }
+        
         isTranscribing = true
+        let transcriptionService = TranscriptionService(apiKey: apiKey)
         
         Task {
             do {

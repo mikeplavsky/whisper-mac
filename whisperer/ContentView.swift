@@ -17,8 +17,10 @@ struct ContentView: View {
         VStack(spacing: 20) {
             if showApiKeyInput {
                 VStack(spacing: 10) {
-                    TextField("Enter OpenAI API Key", text: $tempApiKey)
+                    SecureField("Enter OpenAI API Key", text: $tempApiKey)
                         .textFieldStyle(.roundedBorder)
+                        .textContentType(.password)
+                        .privacySensitive(true)
                         .padding()
 
                     Button("Save API Key") {

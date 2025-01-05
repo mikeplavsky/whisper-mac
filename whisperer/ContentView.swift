@@ -5,10 +5,26 @@ struct ContentView: View {
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
     @State private var permissionGranted = false
+    @State private var transcription: String = ""
+    @State private var isTranscribing = false
+    @State private var errorMessage: String?
+    @AppStorage("OPENAI_API_KEY") private var apiKey = ""
+    
+    private let transcriptionService: TranscriptionService
+    
+    init() {
+        self.transcriptionService = TranscriptionService(apiKey: UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? "")
+    }
     
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
+        VStack(spacing: 20) {
+            if apiKey.isEmpty {
+                TextField("Enter OpenAI API Key", text: $apiKey)
+                    .textFieldStyle(.roundedBorder)
+                    .padding()
+            }
+            
+            Image(systemName: isRecording ? "mic.fill" : "mic")
                 .imageScale(.large)
                 .foregroundStyle(.tint)
             Text("Whisperer")
@@ -22,7 +38,30 @@ struct ContentView: View {
                     }
                     isRecording.toggle()
                 }) {
-                    Text(isRecording ? "Stop" : "Record")
+                    Text(isRecording ? "Stop Recording" : "Start Recording")
+                        .foregroundColor(.white)
+                        .padding()
+                        .background(isRecording ? Color.red : Color.blue)
+                        .cornerRadius(10)
+                }
+                
+                if !transcription.isEmpty {
+                    Text("Transcription:")
+                        .font(.headline)
+                    Text(transcription)
+                        .padding()
+                        .background(Color.gray.opacity(0.2))
+                        .cornerRadius(8)
+                }
+                
+                if isTranscribing {
+                    ProgressView("Transcribing...")
+                }
+                
+                if let error = errorMessage {
+                    Text(error)
+                        .foregroundColor(.red)
+                        .padding()
                 }
             } else {
                 Button("Request Microphone Access") {
@@ -70,13 +109,43 @@ struct ContentView: View {
             audioRecorder = try AVAudioRecorder(url: fileURL, settings: settings)
             audioRecorder?.prepareToRecord()
             audioRecorder?.record()
+            errorMessage = nil
         } catch {
-            print("Failed to start recording: \(error)")
+            errorMessage = "Failed to start recording: \(error.localizedDescription)"
         }
     }
 
     func stopRecording() {
         audioRecorder?.stop()
+        let recordingURL = audioRecorder?.url
         audioRecorder = nil
+        
+        guard let fileURL = recordingURL else {
+            errorMessage = "No recording file found"
+            return
+        }
+        
+        isTranscribing = true
+        
+        Task {
+            do {
+                let transcriptionText = try await transcriptionService.transcribe(audioFileURL: fileURL)
+                await MainActor.run {
+                    transcription = transcriptionText
+                    isTranscribing = false
+                    errorMessage = nil
+                }
+            } catch TranscriptionError.invalidAPIKey {
+                await MainActor.run {
+                    errorMessage = "Invalid API key. Please check your OpenAI API key."
+                    isTranscribing = false
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = "Transcription failed: \(error.localizedDescription)"
+                    isTranscribing = false
+                }
+            }
+        }
     }
 }

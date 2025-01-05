@@ -1,0 +1,72 @@
+import Foundation
+
+enum TranscriptionError: Error {
+    case invalidAPIKey
+    case invalidResponse
+    case networkError(Error)
+    case serverError(String)
+}
+
+struct TranscriptionResponse: Codable {
+    let text: String
+}
+
+class TranscriptionService {
+    private let apiKey: String
+    
+    init(apiKey: String) {
+        self.apiKey = apiKey
+    }
+    
+    func transcribe(audioFileURL: URL) async throws -> String {
+        let url = URL(string: "https://api.openai.com/v1/audio/transcriptions")!
+        var request = URLRequest(url: url)
+        
+        let boundary = UUID().uuidString
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        
+        var data = Data()
+        
+        // Add audio file
+        data.append("\r\n--\(boundary)\r\n".data(using: .utf8)!)
+        data.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(audioFileURL.lastPathComponent)\"\r\n".data(using: .utf8)!)
+        data.append("Content-Type: audio/wav\r\n\r\n".data(using: .utf8)!)
+        data.append(try Data(contentsOf: audioFileURL))
+        
+        // Add model parameter
+        data.append("\r\n--\(boundary)\r\n".data(using: .utf8)!)
+        data.append("Content-Disposition: form-data; name=\"model\"\r\n\r\n".data(using: .utf8)!)
+        data.append("whisper-1".data(using: .utf8)!)
+        
+        // End boundary
+        data.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+        
+        request.httpBody = data
+        
+        do {
+            let (responseData, response) = try await URLSession.shared.data(for: request)
+            
+            guard let httpResponse = response as? HTTPURLResponse else {
+                throw TranscriptionError.invalidResponse
+            }
+            
+            if httpResponse.statusCode == 401 {
+                throw TranscriptionError.invalidAPIKey
+            }
+            
+            if !(200...299).contains(httpResponse.statusCode) {
+                let errorString = String(data: responseData, encoding: .utf8) ?? "Unknown error"
+                throw TranscriptionError.serverError(errorString)
+            }
+            
+            let transcription = try JSONDecoder().decode(TranscriptionResponse.self, from: responseData)
+            return transcription.text
+        } catch let error as TranscriptionError {
+            throw error
+        } catch {
+            throw TranscriptionError.networkError(error)
+        }
+    }
+}

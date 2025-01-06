@@ -20,7 +20,7 @@ class StatusBarManager {
         
         // Show Window item
         let showWindowItem = NSMenuItem(
-            title: "Show Window",
+            title: "Show App",
             action: #selector(showWindow),
             keyEquivalent: ""
         )

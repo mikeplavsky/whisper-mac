@@ -200,6 +200,14 @@ struct ContentView: View {
                     isRecording = false
                     statusBarManager.setRecording(false)
                 }
+            } catch TranscriptionError.serverError(let errorString) {
+                await MainActor.run {
+                    errorMessage =
+                        "Server error: \(errorString)"
+                    isTranscribing = false
+                    isRecording = false
+                    statusBarManager.setRecording(false)
+                }
             } catch {
                 await MainActor.run {
                     errorMessage =

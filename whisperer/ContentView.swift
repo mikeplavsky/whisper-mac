@@ -144,15 +144,11 @@ struct ContentView: View {
             audioRecorder?.prepareToRecord()
             audioRecorder?.record()
             errorMessage = nil
-            DispatchQueue.main.async {
-                isRecording = true
-            }
+            isRecording = true  // Update state immediately since we're already on main thread
         } catch {
             errorMessage =
                 "Failed to start recording: \(error.localizedDescription)"
-            DispatchQueue.main.async {
-                isRecording = false
-            }
+            isRecording = false  // Update state immediately since we're already on main thread
         }
     }
 
@@ -161,10 +157,7 @@ struct ContentView: View {
         audioRecorder?.stop()
         let recordingURL = audioRecorder?.url
         audioRecorder = nil
-
-        DispatchQueue.main.async {
-            isRecording = false
-        }
+        isRecording = false  // Update state immediately since we're already on main thread
 
         guard let fileURL = recordingURL else {
             errorMessage = "No recording file found"

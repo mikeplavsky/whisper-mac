@@ -10,6 +10,8 @@ class KeyboardManager {
                return
            }
         
+           usleep(100000)
+        
            for char in text {
                let unicodeString = String(char)
                // Convert to UTF16 array

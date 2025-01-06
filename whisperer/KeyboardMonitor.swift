@@ -14,6 +14,7 @@ class KeyboardMonitor {
         ) { [weak self] event in
             // Globe key has keyCode 63 (0x3F)
             if event.keyCode == 0x3F {
+                print("Globe has been pressed")
                 self?.onGlobeKeyPress?()
             }
         }

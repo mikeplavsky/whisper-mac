@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 
 enum TranscriptionError: Error {
     case invalidAPIKey
@@ -46,6 +47,13 @@ class TranscriptionService {
             "Content-Disposition: form-data; name=\"model\"\r\n\r\n".data(
                 using: .utf8)!)
         data.append("whisper-1".data(using: .utf8)!)
+        
+        // Add language parameter
+        data.append("\r\n--\(boundary)\r\n".data(using: .utf8)!)
+        data.append(
+            "Content-Disposition: form-data; name=\"language\"\r\n\r\n".data(
+                using: .utf8)!)
+        data.append(InputLanguageManager.getCurrentInputLanguageCode().data(using: .utf8)!)
 
         // End boundary
         data.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)

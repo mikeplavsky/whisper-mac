@@ -12,7 +12,7 @@ struct ContentView: View {
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
     @State private var showApiKeyInput: Bool = false
     @State private var tempApiKey: String = ""
-    
+
     private let keyboardMonitor = KeyboardMonitor()
 
     var body: some View {
@@ -97,7 +97,7 @@ struct ContentView: View {
     private func setupKeyboardMonitor() {
         keyboardMonitor.onGlobeKeyPress = {
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
-            
+
             if isRecording {
                 stopRecording()
             } else {
@@ -126,6 +126,7 @@ struct ContentView: View {
     }
 
     func startRecording() {
+        print("Starting recording...")
         let fileName = "recording.wav"
         let directory = FileManager.default.homeDirectoryForCurrentUser
         let fileURL = directory.appendingPathComponent(fileName)
@@ -156,10 +157,11 @@ struct ContentView: View {
     }
 
     func stopRecording() {
+        print("Stopping recording...")
         audioRecorder?.stop()
         let recordingURL = audioRecorder?.url
         audioRecorder = nil
-        
+
         DispatchQueue.main.async {
             isRecording = false
         }

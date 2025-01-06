@@ -21,7 +21,7 @@ struct whispererApp: App {
                         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
                         window.setFrame(NSRect(x: 0, y: 0, width: 400, height: 500), display: true)
                         window.center()
-                        window.orderOut(nil)  // Hide window initially
+                        window.orderOut(nil)
                     }
                 }
         }

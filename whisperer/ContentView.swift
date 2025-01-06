@@ -16,6 +16,15 @@ struct ContentView: View {
     private let keyboardMonitor = KeyboardMonitor()
     private let statusBarManager = StatusBarManager()
 
+    init() {
+        statusBarManager.setShowWindowCallback {
+            if let window = NSApplication.shared.windows.first {
+                window.makeKeyAndOrderFront(nil)
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 20) {
             if showApiKeyInput {
@@ -40,10 +49,6 @@ struct ContentView: View {
             Image(systemName: isRecording ? "mic.fill" : "mic")
                 .imageScale(.large)
                 .foregroundStyle(.tint)
-            Text("Whisperer")
-            Text("Press the Globe key (fn) to start/stop recording")
-                .font(.caption)
-                .foregroundColor(.secondary)
 
             if !microphonePermissionGranted {
                 Button("Request Microphone Access") {
@@ -99,19 +104,6 @@ struct ContentView: View {
         keyboardMonitor.onGlobeKeyPress = {
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
 
-            // Bring window to front without activating it
-            if let window = NSApplication.shared.windows.first {
-                window.level = .floating
-                window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-                window.orderFrontRegardless()
-                
-                // Ensure the previous app stays active
-                if let previousApp = NSWorkspace.shared.frontmostApplication, 
-                   previousApp.bundleIdentifier != NSRunningApplication.current.bundleIdentifier {
-                    previousApp.activate(options: [])
-                }
-            }
-
             if isRecording {
                 stopRecording()
             } else {
@@ -158,12 +150,12 @@ struct ContentView: View {
             audioRecorder?.prepareToRecord()
             audioRecorder?.record()
             errorMessage = nil
-            isRecording = true  // Update state immediately since we're already on main thread
+            isRecording = true
             statusBarManager.setRecording(true)
         } catch {
             errorMessage =
                 "Failed to start recording: \(error.localizedDescription)"
-            isRecording = false  // Update state immediately since we're already on main thread
+            isRecording = false
             statusBarManager.setRecording(false)
         }
     }
@@ -173,7 +165,7 @@ struct ContentView: View {
         audioRecorder?.stop()
         let recordingURL = audioRecorder?.url
         audioRecorder = nil
-        isRecording = false  // Update state immediately since we're already on main thread
+        isRecording = false
         statusBarManager.setRecording(false)
 
         guard let fileURL = recordingURL else {

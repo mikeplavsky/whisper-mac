@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var tempApiKey: String = ""
 
     private let keyboardMonitor = KeyboardMonitor()
+    private let statusBarManager = StatusBarManager()
 
     var body: some View {
         VStack(spacing: 20) {
@@ -98,6 +99,19 @@ struct ContentView: View {
         keyboardMonitor.onGlobeKeyPress = {
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
 
+            // Bring window to front without activating it
+            if let window = NSApplication.shared.windows.first {
+                window.level = .floating
+                window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+                window.orderFrontRegardless()
+                
+                // Ensure the previous app stays active
+                if let previousApp = NSWorkspace.shared.frontmostApplication, 
+                   previousApp.bundleIdentifier != NSRunningApplication.current.bundleIdentifier {
+                    previousApp.activate(options: [])
+                }
+            }
+
             if isRecording {
                 stopRecording()
             } else {
@@ -145,10 +159,12 @@ struct ContentView: View {
             audioRecorder?.record()
             errorMessage = nil
             isRecording = true  // Update state immediately since we're already on main thread
+            statusBarManager.setRecording(true)
         } catch {
             errorMessage =
                 "Failed to start recording: \(error.localizedDescription)"
             isRecording = false  // Update state immediately since we're already on main thread
+            statusBarManager.setRecording(false)
         }
     }
 
@@ -158,6 +174,7 @@ struct ContentView: View {
         let recordingURL = audioRecorder?.url
         audioRecorder = nil
         isRecording = false  // Update state immediately since we're already on main thread
+        statusBarManager.setRecording(false)
 
         guard let fileURL = recordingURL else {
             errorMessage = "No recording file found"

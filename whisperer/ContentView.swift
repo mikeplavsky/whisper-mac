@@ -165,8 +165,6 @@ struct ContentView: View {
         audioRecorder?.stop()
         let recordingURL = audioRecorder?.url
         audioRecorder = nil
-        isRecording = false
-        statusBarManager.setRecording(false)
 
         guard let fileURL = recordingURL else {
             errorMessage = "No recording file found"
@@ -191,18 +189,24 @@ struct ContentView: View {
                     isTranscribing = false
                     errorMessage = nil
                     KeyboardManager.typeText(transcriptionText)
+                    isRecording = false
+                    statusBarManager.setRecording(false)
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {
                     errorMessage =
                         "Invalid API key. Please check your OpenAI API key."
                     isTranscribing = false
+                    isRecording = false
+                    statusBarManager.setRecording(false)
                 }
             } catch {
                 await MainActor.run {
                     errorMessage =
                         "Transcription failed: \(error.localizedDescription)"
                     isTranscribing = false
+                    isRecording = false
+                    statusBarManager.setRecording(false)
                 }
             }
         }

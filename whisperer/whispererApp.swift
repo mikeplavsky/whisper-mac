@@ -19,7 +19,7 @@ struct whispererApp: App {
                         window.isReleasedWhenClosed = false
                         window.level = .floating
                         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-                        window.setFrame(NSRect(x: 0, y: 0, width: 400, height: 500), display: true)
+                        window.setFrame(NSRect(x: 0, y: 0, width: 200, height: 300), display: true)
                         window.center()
                         window.orderOut(nil)
                     }

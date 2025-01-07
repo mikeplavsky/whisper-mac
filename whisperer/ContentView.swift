@@ -160,6 +160,12 @@ struct ContentView: View {
         }
     }
 
+    private func resetRecordingState() {
+        isTranscribing = false
+        isRecording = false
+        statusBarManager.setRecording(false)
+    }
+
     func stopRecording() {
         print("Stopping recording...")
         audioRecorder?.stop()
@@ -186,35 +192,27 @@ struct ContentView: View {
                         audioFileURL: fileURL)
                 await MainActor.run {
                     transcription = transcriptionText
-                    isTranscribing = false
                     errorMessage = nil
                     KeyboardManager.typeText(transcriptionText)
-                    isRecording = false
-                    statusBarManager.setRecording(false)
+                    resetRecordingState()
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {
                     errorMessage =
                         "Invalid API key. Please check your OpenAI API key."
-                    isTranscribing = false
-                    isRecording = false
-                    statusBarManager.setRecording(false)
+                    resetRecordingState()
                 }
             } catch TranscriptionError.serverError(let errorString) {
                 await MainActor.run {
                     errorMessage =
                         "Server error: \(errorString)"
-                    isTranscribing = false
-                    isRecording = false
-                    statusBarManager.setRecording(false)
+                    resetRecordingState()
                 }
             } catch {
                 await MainActor.run {
                     errorMessage =
                         "Transcription failed: \(error.localizedDescription)"
-                    isTranscribing = false
-                    isRecording = false
-                    statusBarManager.setRecording(false)
+                    resetRecordingState()
                 }
             }
         }

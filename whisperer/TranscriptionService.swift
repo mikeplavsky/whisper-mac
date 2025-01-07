@@ -6,6 +6,7 @@ enum TranscriptionError: Error {
     case invalidResponse
     case networkError(Error)
     case serverError(String)
+    case timeout
 }
 
 struct TranscriptionResponse: Codable {
@@ -61,8 +62,9 @@ class TranscriptionService {
         request.httpBody = data
 
         do {
-            let (responseData, response) = try await URLSession.shared.data(
-                for: request)
+            let (responseData, response) = try await withTimeout(seconds: 5) {
+                try await URLSession.shared.data(for: request)
+            }
 
             guard let httpResponse = response as? HTTPURLResponse else {
                 throw TranscriptionError.invalidResponse
@@ -84,8 +86,29 @@ class TranscriptionService {
             return transcription.text
         } catch let error as TranscriptionError {
             throw error
+        } catch is TimeoutError {
+            throw TranscriptionError.timeout
         } catch {
             throw TranscriptionError.networkError(error)
         }
+    }
+}
+
+struct TimeoutError: Error {}
+
+func withTimeout<T>(seconds: TimeInterval, operation: @escaping () async throws -> T) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask {
+            try await operation()
+        }
+        
+        group.addTask {
+            try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            throw TimeoutError()
+        }
+        
+        let result = try await group.next()!
+        group.cancelAll()
+        return result
     }
 }

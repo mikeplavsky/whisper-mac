@@ -28,9 +28,23 @@ struct whispererApp: App {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    var window: NSWindow?
+    
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Hide dock icon
         NSApplication.shared.setActivationPolicy(.accessory)
+        
+        // Set up window delegate
+        if let window = NSApplication.shared.windows.first {
+            self.window = window
+            window.delegate = self
+        }
+    }
+    
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        // Hide the window instead of closing it
+        sender.orderOut(nil)
+        return false
     }
 }

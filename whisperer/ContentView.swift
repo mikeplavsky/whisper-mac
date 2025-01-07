@@ -73,22 +73,6 @@ struct ContentView: View {
                         .foregroundColor(.red)
                         .padding()
                 }
-
-                if !apiKey.isEmpty {
-                    Button("Clear API Key") {
-                        apiKey = ""
-                        tempApiKey = ""
-                        UserDefaults.standard.removeObject(
-                            forKey: "OPENAI_API_KEY")
-                        showApiKeyInput = true
-                    }
-                    .padding()
-                } else {
-                    Button("Set API Key") {
-                        showApiKeyInput = true
-                    }
-                    .padding()
-                }
             }
         }
         .padding()
@@ -96,6 +80,15 @@ struct ContentView: View {
             setupKeyboardMonitor()
             checkMicrophonePermission()
             showApiKeyInput = apiKey.isEmpty
+            
+            statusBarManager.setClearAPIKeyCallback {
+                DispatchQueue.main.async {
+                    apiKey = ""
+                    tempApiKey = ""
+                    UserDefaults.standard.removeObject(forKey: "OPENAI_API_KEY")
+                    showApiKeyInput = true
+                }
+            }
         }
     }
 

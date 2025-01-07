@@ -3,6 +3,7 @@ import SwiftUI
 class StatusBarManager {
     private var statusItem: NSStatusItem
     private var onShowWindow: (() -> Void)?
+    private var onClearAPIKey: (() -> Void)?
     
     init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -26,6 +27,15 @@ class StatusBarManager {
         )
         showWindowItem.target = self
         menu.addItem(showWindowItem)
+        
+        // Clear API Key item
+        let clearAPIKeyItem = NSMenuItem(
+            title: "Clear API Key",
+            action: #selector(clearAPIKey),
+            keyEquivalent: ""
+        )
+        clearAPIKeyItem.target = self
+        menu.addItem(clearAPIKeyItem)
         
         // Separator
         menu.addItem(NSMenuItem.separator())
@@ -53,5 +63,13 @@ class StatusBarManager {
     
     @objc private func showWindow() {
         onShowWindow?()
+    }
+    
+    @objc private func clearAPIKey() {
+        onClearAPIKey?()
+    }
+    
+    func setClearAPIKeyCallback(_ callback: @escaping () -> Void) {
+        onClearAPIKey = callback
     }
 }

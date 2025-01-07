@@ -56,7 +56,7 @@ struct ContentView: View {
                 }
                 .padding()
             } else {
-                if !transcription.isEmpty {
+                if !transcription.isEmpty && !isTranscribing {
                     Text(transcription)
                         .padding()
                         .background(Color.gray.opacity(0.2))

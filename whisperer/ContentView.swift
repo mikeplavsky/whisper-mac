@@ -125,12 +125,12 @@ struct ContentView: View {
 
     func startRecording() {
         print("Starting recording...")
-        let fileName = "recording.wav"
+        let fileName = "recording.m4a"
         let directory = FileManager.default.homeDirectoryForCurrentUser
         let fileURL = directory.appendingPathComponent(fileName)
         let settings =
             [
-                AVFormatIDKey: Int(kAudioFormatLinearPCM),
+                AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
                 AVSampleRateKey: 16000,
                 AVNumberOfChannelsKey: 1,
                 AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,

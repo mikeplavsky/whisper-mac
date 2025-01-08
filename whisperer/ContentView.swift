@@ -201,6 +201,16 @@ struct ContentView: View {
                         "Server error: \(errorString)"
                     resetRecordingState()
                 }
+            } catch TranscriptionError.timeout {
+                await MainActor.run {
+                    errorMessage = "Request timed out. Please try again."
+                    resetRecordingState()
+                }
+            } catch TranscriptionError.networkError(let error) {
+                await MainActor.run {
+                    errorMessage = "Network error: \(error.localizedDescription)"
+                    resetRecordingState()
+                }
             } catch {
                 await MainActor.run {
                     errorMessage =

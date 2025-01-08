@@ -147,9 +147,14 @@ struct ContentView: View {
         } catch {
             errorMessage =
                 "Failed to start recording: \(error.localizedDescription)"
-            isRecording = false
-            statusBarManager.setRecording(false)
+            resetRecordingState()
         }
+    }
+
+    private func resetRecordingState() {
+        isTranscribing = false
+        isRecording = false
+        statusBarManager.setRecording(false)
     }
 
     func stopRecording() {
@@ -160,11 +165,13 @@ struct ContentView: View {
 
         guard let fileURL = recordingURL else {
             errorMessage = "No recording file found"
+            resetRecordingState()
             return
         }
 
         guard !apiKey.isEmpty else {
             errorMessage = "OpenAI API key not set"
+            resetRecordingState()
             return
         }
 
@@ -178,35 +185,27 @@ struct ContentView: View {
                         audioFileURL: fileURL)
                 await MainActor.run {
                     transcription = transcriptionText
-                    isTranscribing = false
+                    resetRecordingState()
                     errorMessage = nil
                     KeyboardManager.typeText(transcriptionText)
-                    isRecording = false
-                    statusBarManager.setRecording(false)
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {
                     errorMessage =
                         "Invalid API key. Please check your OpenAI API key."
-                    isTranscribing = false
-                    isRecording = false
-                    statusBarManager.setRecording(false)
+                    resetRecordingState()
                 }
             } catch TranscriptionError.serverError(let errorString) {
                 await MainActor.run {
                     errorMessage =
                         "Server error: \(errorString)"
-                    isTranscribing = false
-                    isRecording = false
-                    statusBarManager.setRecording(false)
+                    resetRecordingState()
                 }
             } catch {
                 await MainActor.run {
                     errorMessage =
                         "Transcription failed: \(error.localizedDescription)"
-                    isTranscribing = false
-                    isRecording = false
-                    statusBarManager.setRecording(false)
+                    resetRecordingState()
                 }
             }
         }

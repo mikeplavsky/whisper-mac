@@ -61,7 +61,7 @@ struct ContentView: View {
                             .textFieldStyle(.roundedBorder)
                             .padding()
 
-                        Button("Save Proofread Message") {
+                        Button("Save") {
                             proofreadSystemMessage = tempProofreadMessage
                             UserDefaults.standard.set(
                                 proofreadSystemMessage,
@@ -70,15 +70,6 @@ struct ContentView: View {
                             tempProofreadMessage = ""
                         }
                         .disabled(tempProofreadMessage.isEmpty)
-                        
-                        Button("Reset to Default") {
-                            proofreadSystemMessage = ContentView.defaultProofreadSystemMessage
-                            UserDefaults.standard.set(
-                                proofreadSystemMessage,
-                                forKey: "PROOFREAD_SYSTEM_MESSAGE")
-                            showProofreadMessageInput = false
-                            tempProofreadMessage = ""
-                        }
                     }
                 }
             }

@@ -113,6 +113,7 @@ class StatusBarManager {
     
     @objc private func editProofreadMessage() {
         onEditProofreadMessage?()
+        onShowWindow?()
     }
     
     func setEditProofreadMessageCallback(_ callback: @escaping () -> Void) {

@@ -5,6 +5,7 @@ class StatusBarManager {
     private var onShowWindow: (() -> Void)?
     private var onClearAPIKey: (() -> Void)?
     private var onProofreadToggled: ((Bool) -> Void)?
+    private var onEditProofreadMessage: (() -> Void)?
     private var proofreadItem: NSMenuItem?
     
     init() {
@@ -39,7 +40,9 @@ class StatusBarManager {
         clearAPIKeyItem.target = self
         menu.addItem(clearAPIKeyItem)
         
-        // Proofread toggle
+        // Proofread submenu
+        let proofreadMenu = NSMenu()
+        
         let proofreadItem = NSMenuItem(
             title: "Proofread",
             action: #selector(toggleProofread),
@@ -48,7 +51,19 @@ class StatusBarManager {
         proofreadItem.target = self
         proofreadItem.state = .off
         self.proofreadItem = proofreadItem
-        menu.addItem(proofreadItem)
+        proofreadMenu.addItem(proofreadItem)
+        
+        let editProofreadMessageItem = NSMenuItem(
+            title: "Edit Proofread Message",
+            action: #selector(editProofreadMessage),
+            keyEquivalent: ""
+        )
+        editProofreadMessageItem.target = self
+        proofreadMenu.addItem(editProofreadMessageItem)
+        
+        let proofreadSubmenu = NSMenuItem(title: "Proofreading", action: nil, keyEquivalent: "")
+        proofreadSubmenu.submenu = proofreadMenu
+        menu.addItem(proofreadSubmenu)
         
         // Separator
         menu.addItem(NSMenuItem.separator())
@@ -94,5 +109,13 @@ class StatusBarManager {
         guard let proofreadItem = proofreadItem else { return }
         proofreadItem.state = proofreadItem.state == .on ? .off : .on
         onProofreadToggled?(proofreadItem.state == .on)
+    }
+    
+    @objc private func editProofreadMessage() {
+        onEditProofreadMessage?()
+    }
+    
+    func setEditProofreadMessageCallback(_ callback: @escaping () -> Void) {
+        onEditProofreadMessage = callback
     }
 }

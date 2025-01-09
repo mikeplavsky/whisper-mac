@@ -2,8 +2,9 @@ import AVFoundation
 import SwiftUI
 
 struct ContentView: View {
-    private static let defaultProofreadSystemMessage = "You are a proofreader. Check the provided text for errors and provide the revised version . Return only the improved text without any explanations."
-    
+    private static let defaultProofreadSystemMessage =
+        "You are a proofreader. Check the provided text for errors and provide the revised version . Return only the improved text without any explanations."
+
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
     @State private var microphonePermissionGranted = false
@@ -14,7 +15,8 @@ struct ContentView: View {
     @State private var apiKey: String =
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
     @State private var proofreadSystemMessage: String =
-        UserDefaults.standard.string(forKey: "PROOFREAD_SYSTEM_MESSAGE") ?? ContentView.defaultProofreadSystemMessage
+        UserDefaults.standard.string(forKey: "PROOFREAD_SYSTEM_MESSAGE")
+        ?? ContentView.defaultProofreadSystemMessage
     @State private var showApiKeyInput: Bool = false
     @State private var tempApiKey: String = ""
     @State private var showProofreadMessageInput: Bool = false
@@ -53,7 +55,7 @@ struct ContentView: View {
                         .disabled(tempApiKey.isEmpty)
                     }
                 }
-                
+
                 if showProofreadMessageInput {
                     VStack(spacing: 10) {
                         TextEditor(text: $tempProofreadMessage)
@@ -108,7 +110,7 @@ struct ContentView: View {
             setupKeyboardMonitor()
             checkMicrophonePermission()
             showApiKeyInput = apiKey.isEmpty
-            
+
             statusBarManager.setClearAPIKeyCallback {
                 DispatchQueue.main.async {
                     apiKey = ""
@@ -117,11 +119,7 @@ struct ContentView: View {
                     showApiKeyInput = true
                 }
             }
-            
-            statusBarManager.setProofreadCallback { enabled in
-                isProofreadEnabled = enabled
-            }
-            
+
             statusBarManager.setEditProofreadMessageCallback {
                 DispatchQueue.main.async {
                     tempProofreadMessage = proofreadSystemMessage
@@ -136,7 +134,7 @@ struct ContentView: View {
     private func setupKeyboardMonitor() {
         keyboardMonitor.onGlobeKeyPress = { isControlPressed in
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
-            
+
             if isRecording {
                 // Stop current recording
                 stopRecording()
@@ -224,9 +222,10 @@ struct ContentView: View {
 
         Task {
             do {
-                var transcriptionText = try await transcriptionService.transcribe(
-                    audioFileURL: fileURL)
-                
+                var transcriptionText =
+                    try await transcriptionService.transcribe(
+                        audioFileURL: fileURL)
+
                 if isProofreadingMode {
                     let completionService = CompletionService(apiKey: apiKey)
                     transcriptionText = try await completionService.complete(
@@ -234,7 +233,7 @@ struct ContentView: View {
                         userMessage: transcriptionText
                     )
                 }
-                
+
                 await MainActor.run {
                     transcription = transcriptionText
                     resetRecordingState()
@@ -260,7 +259,8 @@ struct ContentView: View {
                 }
             } catch TranscriptionError.networkError(let error) {
                 await MainActor.run {
-                    errorMessage = "Network error: \(error.localizedDescription)"
+                    errorMessage =
+                        "Network error: \(error.localizedDescription)"
                     resetRecordingState()
                 }
             } catch {

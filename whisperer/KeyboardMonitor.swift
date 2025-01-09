@@ -3,11 +3,11 @@ import Cocoa
 class KeyboardMonitor {
     private var eventMonitor: Any?
     var onGlobeKeyPress: ((Bool) -> Void)?
-    
+
     init() {
         startMonitoring()
     }
-    
+
     private func startMonitoring() {
         eventMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: .flagsChanged
@@ -20,14 +20,14 @@ class KeyboardMonitor {
             }
         }
     }
-    
+
     func stopMonitoring() {
         if let monitor = eventMonitor {
             NSEvent.removeMonitor(monitor)
             eventMonitor = nil
         }
     }
-    
+
     deinit {
         stopMonitoring()
     }

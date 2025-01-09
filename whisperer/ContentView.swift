@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var microphonePermissionGranted = false
     @State private var transcription: String = ""
     @State private var isTranscribing = false
+    @State private var isProofreadEnabled = false
     @State private var errorMessage: String?
     @State private var apiKey: String =
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
@@ -88,6 +89,10 @@ struct ContentView: View {
                     UserDefaults.standard.removeObject(forKey: "OPENAI_API_KEY")
                     showApiKeyInput = true
                 }
+            }
+            
+            statusBarManager.setProofreadCallback { enabled in
+                isProofreadEnabled = enabled
             }
         }
     }
@@ -180,9 +185,17 @@ struct ContentView: View {
 
         Task {
             do {
-                let transcriptionText =
-                    try await transcriptionService.transcribe(
-                        audioFileURL: fileURL)
+                var transcriptionText = try await transcriptionService.transcribe(
+                    audioFileURL: fileURL)
+                
+                if isProofreadEnabled {
+                    let completionService = CompletionService(apiKey: apiKey)
+                    transcriptionText = try await completionService.complete(
+                        systemMessage: "You are a proofreader. Improve the following text while maintaining its original meaning. Make it more clear, concise, and professional. Return only the improved text without any explanations.",
+                        userMessage: transcriptionText
+                    )
+                }
+                
                 await MainActor.run {
                     transcription = transcriptionText
                     resetRecordingState()

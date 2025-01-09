@@ -4,6 +4,8 @@ class StatusBarManager {
     private var statusItem: NSStatusItem
     private var onShowWindow: (() -> Void)?
     private var onClearAPIKey: (() -> Void)?
+    private var onProofreadToggled: ((Bool) -> Void)?
+    private var proofreadItem: NSMenuItem?
     
     init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -36,6 +38,17 @@ class StatusBarManager {
         )
         clearAPIKeyItem.target = self
         menu.addItem(clearAPIKeyItem)
+        
+        // Proofread toggle
+        let proofreadItem = NSMenuItem(
+            title: "Proofread",
+            action: #selector(toggleProofread),
+            keyEquivalent: ""
+        )
+        proofreadItem.target = self
+        proofreadItem.state = .off
+        self.proofreadItem = proofreadItem
+        menu.addItem(proofreadItem)
         
         // Separator
         menu.addItem(NSMenuItem.separator())
@@ -71,5 +84,15 @@ class StatusBarManager {
     
     func setClearAPIKeyCallback(_ callback: @escaping () -> Void) {
         onClearAPIKey = callback
+    }
+    
+    func setProofreadCallback(_ callback: @escaping (Bool) -> Void) {
+        onProofreadToggled = callback
+    }
+    
+    @objc private func toggleProofread() {
+        guard let proofreadItem = proofreadItem else { return }
+        proofreadItem.state = proofreadItem.state == .on ? .off : .on
+        onProofreadToggled?(proofreadItem.state == .on)
     }
 }

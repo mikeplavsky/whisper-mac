@@ -38,7 +38,7 @@ class StatusBarManager {
             keyEquivalent: ""
         )
         clearAPIKeyItem.target = self
-        menu.addItem(clearAPIKeyItem)
+        //menu.addItem(clearAPIKeyItem)
 
         // Edit Prompt item
         let editProofreadMessageItem = NSMenuItem(
@@ -47,7 +47,7 @@ class StatusBarManager {
             keyEquivalent: ""
         )
         editProofreadMessageItem.target = self
-        menu.addItem(editProofreadMessageItem)
+        //menu.addItem(editProofreadMessageItem)
 
         // Separator
         menu.addItem(NSMenuItem.separator())

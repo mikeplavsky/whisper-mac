@@ -2,7 +2,7 @@ import Cocoa
 
 class KeyboardMonitor {
     private var eventMonitor: Any?
-    var onGlobeKeyPress: (() -> Void)?
+    var onGlobeKeyPress: ((Bool) -> Void)?
     
     init() {
         startMonitoring()
@@ -14,8 +14,9 @@ class KeyboardMonitor {
         ) { [weak self] event in
             // Globe key has keyCode 63 (0x3F)
             if event.keyCode == 0x3F {
-                print("Globe has been pressed")
-                self?.onGlobeKeyPress?()
+                let isControlPressed = event.modifierFlags.contains(.control)
+                print("Globe pressed. Control pressed? \(isControlPressed)")
+                self?.onGlobeKeyPress?(isControlPressed)
             }
         }
     }

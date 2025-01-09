@@ -131,13 +131,18 @@ struct ContentView: View {
         }
     }
 
-    private func setupKeyboardMonitor() {
-        keyboardMonitor.onGlobeKeyPress = {
-            guard microphonePermissionGranted && !apiKey.isEmpty else { return }
+    @State private var isProofreadingMode = false
 
+    private func setupKeyboardMonitor() {
+        keyboardMonitor.onGlobeKeyPress = { isControlPressed in
+            guard microphonePermissionGranted && !apiKey.isEmpty else { return }
+            
             if isRecording {
+                // Stop current recording
                 stopRecording()
             } else {
+                // Start recording and set proofreading mode if Control pressed
+                isProofreadingMode = isControlPressed
                 startRecording()
             }
         }
@@ -222,7 +227,7 @@ struct ContentView: View {
                 var transcriptionText = try await transcriptionService.transcribe(
                     audioFileURL: fileURL)
                 
-                if isProofreadEnabled {
+                if isProofreadingMode {
                     let completionService = CompletionService(apiKey: apiKey)
                     transcriptionText = try await completionService.complete(
                         systemMessage: proofreadSystemMessage,

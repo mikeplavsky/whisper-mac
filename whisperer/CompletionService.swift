@@ -41,7 +41,7 @@ class CompletionService {
     private let apiKey: String
     private let model: String
     
-    init(apiKey: String, model: String = "gpt-3.5-turbo") {
+    init(apiKey: String, model: String = "gpt-4o") {
         self.apiKey = apiKey
         self.model = model
     }

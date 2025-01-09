@@ -54,7 +54,7 @@ class StatusBarManager {
         proofreadMenu.addItem(proofreadItem)
         
         let editProofreadMessageItem = NSMenuItem(
-            title: "Edit Proofread Message",
+            title: "Edit Prompt",
             action: #selector(editProofreadMessage),
             keyEquivalent: ""
         )

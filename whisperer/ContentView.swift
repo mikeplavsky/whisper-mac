@@ -135,17 +135,20 @@ struct ContentView: View {
         keyboardMonitor.onGlobeKeyPress = { isGlobePressed, isControlPressed in
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
 
-            isRecording = isGlobePressed
-            statusBarManager.setRecording(isRecording)
+            if isRecording && !isGlobePressed {
 
-            if !isRecording {
-                // Stop current recording
+                isRecording = false
                 stopRecording()
-            } else {
-                // Start recording and set proofreading mode if Control pressed
+                
+            } else if !isRecording && isGlobePressed {
+                
+                isRecording = true
                 isProofreadingMode = isControlPressed
                 startRecording()
+                
             }
+
+            statusBarManager.setRecording(isRecording)
         }
     }
 
@@ -233,7 +236,7 @@ struct ContentView: View {
                     resetRecordingState()
                 }
             }
-            
+
             do {
                 var transcriptionText =
                     try await transcriptionService.transcribe(

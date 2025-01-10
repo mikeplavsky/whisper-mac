@@ -188,9 +188,11 @@ struct ContentView: View {
             audioRecorder?.record()
             errorMessage = nil
         } catch {
-            errorMessage =
-                "Failed to start recording: \(error.localizedDescription)"
-            resetRecordingState()
+            Task { @MainActor in
+                errorMessage =
+                    "Failed to start recording: \(error.localizedDescription)"
+                resetRecordingState()
+            }
         }
     }
 
@@ -205,14 +207,18 @@ struct ContentView: View {
         audioRecorder = nil
 
         guard let fileURL = recordingURL else {
-            errorMessage = "No recording file found"
-            resetRecordingState()
+            Task { @MainActor in
+                errorMessage = "No recording file found"
+                resetRecordingState()
+            }
             return
         }
 
         guard !apiKey.isEmpty else {
-            errorMessage = "OpenAI API key not set"
-            resetRecordingState()
+            Task { @MainActor in
+                errorMessage = "OpenAI API key not set"
+                resetRecordingState()
+            }
             return
         }
 
@@ -220,6 +226,12 @@ struct ContentView: View {
         let transcriptionService = TranscriptionService(apiKey: apiKey)
 
         Task {
+            defer {
+                Task { @MainActor in
+                    resetRecordingState()
+                }
+            }
+            
             do {
                 var transcriptionText =
                     try await transcriptionService.transcribe(
@@ -235,7 +247,6 @@ struct ContentView: View {
 
                 await MainActor.run {
                     transcription = transcriptionText
-                    resetRecordingState()
                     errorMessage = nil
                     KeyboardManager.typeText(transcriptionText)
                 }
@@ -243,30 +254,25 @@ struct ContentView: View {
                 await MainActor.run {
                     errorMessage =
                         "Invalid API key. Please check your OpenAI API key."
-                    resetRecordingState()
                 }
             } catch TranscriptionError.serverError(let errorString) {
                 await MainActor.run {
                     errorMessage =
                         "Server error: \(errorString)"
-                    resetRecordingState()
                 }
             } catch TranscriptionError.timeout {
                 await MainActor.run {
                     errorMessage = "Request timed out. Please try again."
-                    resetRecordingState()
                 }
             } catch TranscriptionError.networkError(let error) {
                 await MainActor.run {
                     errorMessage =
                         "Network error: \(error.localizedDescription)"
-                    resetRecordingState()
                 }
             } catch {
                 await MainActor.run {
                     errorMessage =
                         "Transcription failed: \(error.localizedDescription)"
-                    resetRecordingState()
                 }
             }
         }

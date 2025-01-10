@@ -198,6 +198,7 @@ struct ContentView: View {
 
     private func resetRecordingState() {
         isTranscribing = false
+        statusBarManager.setTranscribing(false)
     }
 
     func stopRecording() {
@@ -223,6 +224,7 @@ struct ContentView: View {
         }
 
         isTranscribing = true
+        statusBarManager.setTranscribing(true)
         let transcriptionService = TranscriptionService(apiKey: apiKey)
 
         Task {

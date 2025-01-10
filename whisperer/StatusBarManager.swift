@@ -6,6 +6,7 @@ class StatusBarManager {
     private var onClearAPIKey: (() -> Void)?
     private var onEditProofreadMessage: (() -> Void)?
     private var isRecording: Bool = false
+    private var isTranscribing: Bool = false
 
     init() {
         statusItem = NSStatusBar.system.statusItem(
@@ -72,10 +73,17 @@ class StatusBarManager {
         if let button = statusItem.button {
             if isRecording {
                 button.title = "🎙"
+            } else if isTranscribing {
+                button.title = "🖊️"
             } else {
                 button.title = "🔈"
             }
         }
+    }
+
+    func setTranscribing(_ transcribing: Bool) {
+        isTranscribing = transcribing
+        updateStatusBarIcon()
     }
 
     func setShowWindowCallback(_ callback: @escaping () -> Void) {

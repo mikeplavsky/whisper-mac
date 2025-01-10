@@ -132,10 +132,13 @@ struct ContentView: View {
     @State private var isProofreadingMode = false
 
     private func setupKeyboardMonitor() {
-        keyboardMonitor.onGlobeKeyPress = { isControlPressed in
+        keyboardMonitor.onGlobeKeyPress = { isGlobePressed, isControlPressed in
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
 
-            if isRecording {
+            isRecording = isGlobePressed
+            statusBarManager.setRecording(isRecording)
+
+            if !isRecording {
                 // Stop current recording
                 stopRecording()
             } else {
@@ -184,8 +187,6 @@ struct ContentView: View {
             audioRecorder?.prepareToRecord()
             audioRecorder?.record()
             errorMessage = nil
-            isRecording = true
-            statusBarManager.setRecording(true)
         } catch {
             errorMessage =
                 "Failed to start recording: \(error.localizedDescription)"
@@ -195,8 +196,6 @@ struct ContentView: View {
 
     private func resetRecordingState() {
         isTranscribing = false
-        isRecording = false
-        statusBarManager.setRecording(false)
     }
 
     func stopRecording() {

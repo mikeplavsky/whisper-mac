@@ -259,25 +259,30 @@ struct ContentView: View {
                 await MainActor.run {
                     errorMessage =
                         "Invalid API key. Please check your OpenAI API key."
+                    KeyboardManager.typeText(errorMessage!)
                 }
             } catch TranscriptionError.serverError(let errorString) {
                 await MainActor.run {
                     errorMessage =
                         "Server error: \(errorString)"
+                    KeyboardManager.typeText(errorMessage!)
                 }
             } catch TranscriptionError.timeout {
                 await MainActor.run {
                     errorMessage = "Request timed out. Please try again."
+                    KeyboardManager.typeText(errorMessage!)
                 }
             } catch TranscriptionError.networkError(let error) {
                 await MainActor.run {
                     errorMessage =
                         "Network error: \(error.localizedDescription)"
+                    KeyboardManager.typeText(errorMessage!)
                 }
             } catch {
                 await MainActor.run {
                     errorMessage =
                         "Transcription failed: \(error.localizedDescription)"
+                    KeyboardManager.typeText(errorMessage!)
                 }
             }
         }

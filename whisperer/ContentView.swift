@@ -14,10 +14,8 @@ struct ContentView: View {
     @State private var errorMessage: String?
     @State private var apiKey: String =
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
-    @State private var transcriptionProvider: TranscriptionProvider =
-        TranscriptionProvider(rawValue: UserDefaults.standard.string(forKey: "TRANSCRIPTION_PROVIDER") ?? "") ?? .openAI
-    @State private var azureEndpoint: String =
-        UserDefaults.standard.string(forKey: "AZURE_ENDPOINT") ?? ""
+    @State private var serviceURL: String =
+        UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
     @State private var proofreadSystemMessage: String =
         UserDefaults.standard.string(forKey: "PROOFREAD_SYSTEM_MESSAGE")
         ?? ContentView.defaultProofreadSystemMessage
@@ -45,36 +43,24 @@ struct ContentView: View {
             if showApiKeyInput || showProofreadMessageInput || showEndpointInput {
                 if showApiKeyInput {
                     VStack(spacing: 10) {
-                        Picker("Provider", selection: $transcriptionProvider) {
-                            Text("OpenAI").tag(TranscriptionProvider.openAI)
-                            Text("Azure").tag(TranscriptionProvider.azure)
-                        }
-                        .pickerStyle(.segmented)
-                        .padding()
+                        TextField("Service URL", text: $serviceURL)
+                            .textFieldStyle(.roundedBorder)
+                            .padding()
 
-                        SecureField(transcriptionProvider == .openAI ? "Enter OpenAI API Key" : "Enter Azure API Key", text: $tempApiKey)
+                        SecureField("API Key", text: $tempApiKey)
                             .textFieldStyle(.roundedBorder)
                             .textContentType(.password)
                             .privacySensitive(true)
                             .padding()
 
-                        if transcriptionProvider == .azure {
-                            TextField("Enter Azure Endpoint URL", text: $azureEndpoint)
-                                .textFieldStyle(.roundedBorder)
-                                .padding()
-                        }
-
-                        Button("Save API Key") {
+                        Button("Save") {
                             apiKey = tempApiKey
                             UserDefaults.standard.set(apiKey, forKey: "OPENAI_API_KEY")
-                            UserDefaults.standard.set(transcriptionProvider.rawValue, forKey: "TRANSCRIPTION_PROVIDER")
-                            if transcriptionProvider == .azure {
-                                UserDefaults.standard.set(azureEndpoint, forKey: "AZURE_ENDPOINT")
-                            }
+                            UserDefaults.standard.set(serviceURL, forKey: "TRANSCRIPTION_SERVICE_URL")
                             showApiKeyInput = false
                             tempApiKey = ""
                         }
-                        .disabled(tempApiKey.isEmpty || (transcriptionProvider == .azure && azureEndpoint.isEmpty))
+                        .disabled(tempApiKey.isEmpty || serviceURL.isEmpty)
                     }
                 }
 
@@ -138,7 +124,7 @@ struct ContentView: View {
                     apiKey = ""
                     tempApiKey = ""
                     UserDefaults.standard.removeObject(forKey: "OPENAI_API_KEY")
-                    UserDefaults.standard.removeObject(forKey: "AZURE_ENDPOINT")
+                    UserDefaults.standard.removeObject(forKey: "TRANSCRIPTION_SERVICE_URL")
                     showApiKeyInput = true
                 }
             }
@@ -248,21 +234,10 @@ struct ContentView: View {
         isTranscribing = true
         statusBarManager.setTranscribing(true)
 
-        let config: TranscriptionConfig
-        switch transcriptionProvider {
-        case .openAI:
-            config = TranscriptionConfig(
-                url: "https://api.openai.com/v1/audio/transcriptions",
-                apiKey: apiKey,
-                provider: .openAI
-            )
-        case .azure:
-            config = TranscriptionConfig(
-                url: azureEndpoint,
-                apiKey: apiKey,
-                provider: .azure
-            )
-        }
+        let config = TranscriptionConfig(
+            url: serviceURL,
+            apiKey: apiKey
+        )
         let transcriptionService = TranscriptionService(config: config)
 
         Task {

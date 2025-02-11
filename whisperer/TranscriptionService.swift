@@ -1,15 +1,25 @@
 import Foundation
 import AppKit
 
-enum TranscriptionProvider: String {
-    case openAI
-    case azure
-}
-
 struct TranscriptionConfig {
     let url: String
     let apiKey: String
-    let provider: TranscriptionProvider
+}
+
+private enum Provider {
+    case openAI
+    case azure
+    
+    static func detect(from url: String) -> Provider {
+        let lowercasedURL = url.lowercased()
+        if lowercasedURL.contains("openai.com") {
+            return .openAI
+        } else if lowercasedURL.contains("azure") {
+            return .azure
+        }
+        // Default to OpenAI if pattern doesn't match known providers
+        return .openAI
+    }
 }
 
 enum TranscriptionError: Error {
@@ -38,8 +48,9 @@ class TranscriptionService {
         let boundary = UUID().uuidString
         request.httpMethod = "POST"
         
-        // Set authentication header based on provider
-        switch config.provider {
+        // Set authentication header based on detected provider
+        let provider = Provider.detect(from: config.url)
+        switch provider {
         case .openAI:
             request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
         case .azure:

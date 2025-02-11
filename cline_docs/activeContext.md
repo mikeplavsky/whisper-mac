@@ -11,12 +11,13 @@ The application is in a stable production state with all core requirements met:
 - Error handling and user feedback
 
 ## Recent Changes
-1. Added Azure OpenAI Support:
-   - Support for both OpenAI and Azure transcription providers
-   - Provider selection in settings UI
-   - Azure endpoint configuration
-   - Different authentication handling per provider
-   - Seamless switching between providers
+1. Improved Provider Integration:
+   - Implemented smart URL-based provider detection
+   - Automatic provider identification from endpoint URL
+   - Simplified configuration UI (single URL + API key)
+   - Intelligent authentication header selection
+   - Seamless support for OpenAI and Azure endpoints
+   - Extensible design for future providers
 
 2. Initial implementation of core functionality:
    - Voice recording using AVAudioRecorder
@@ -64,6 +65,8 @@ The application is in a stable production state with all core requirements met:
    - Battery impact assessment
    - Error pattern analysis for both OpenAI and Azure
    - Provider-specific error handling improvements
+   - URL validation and sanitization
+   - Simplified configuration reduces user error potential
 
 2. **Documentation & Testing**
    - Implementing comprehensive error logging

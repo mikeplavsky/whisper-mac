@@ -1,6 +1,17 @@
 import Foundation
 import AppKit
 
+enum TranscriptionProvider: String {
+    case openAI
+    case azure
+}
+
+struct TranscriptionConfig {
+    let url: String
+    let apiKey: String
+    let provider: TranscriptionProvider
+}
+
 enum TranscriptionError: Error {
     case invalidAPIKey
     case invalidResponse
@@ -14,20 +25,26 @@ struct TranscriptionResponse: Codable {
 }
 
 class TranscriptionService {
-    private let apiKey: String
+    private let config: TranscriptionConfig
 
-    init(apiKey: String) {
-        self.apiKey = apiKey
+    init(config: TranscriptionConfig) {
+        self.config = config
     }
 
     func transcribe(audioFileURL: URL) async throws -> String {
-        let url = URL(string: "https://api.openai.com/v1/audio/transcriptions")!
+        let url = URL(string: config.url)!
         var request = URLRequest(url: url)
 
         let boundary = UUID().uuidString
         request.httpMethod = "POST"
-        request.setValue(
-            "Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        
+        // Set authentication header based on provider
+        switch config.provider {
+        case .openAI:
+            request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
+        case .azure:
+            request.setValue(config.apiKey, forHTTPHeaderField: "api-key")
+        }
         request.setValue(
             "multipart/form-data; boundary=\(boundary)",
             forHTTPHeaderField: "Content-Type")

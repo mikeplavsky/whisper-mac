@@ -14,6 +14,10 @@ struct ContentView: View {
     @State private var errorMessage: String?
     @State private var apiKey: String =
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+    @State private var transcriptionProvider: TranscriptionProvider =
+        TranscriptionProvider(rawValue: UserDefaults.standard.string(forKey: "TRANSCRIPTION_PROVIDER") ?? "") ?? .openAI
+    @State private var azureEndpoint: String =
+        UserDefaults.standard.string(forKey: "AZURE_ENDPOINT") ?? ""
     @State private var proofreadSystemMessage: String =
         UserDefaults.standard.string(forKey: "PROOFREAD_SYSTEM_MESSAGE")
         ?? ContentView.defaultProofreadSystemMessage
@@ -21,6 +25,8 @@ struct ContentView: View {
     @State private var tempApiKey: String = ""
     @State private var showProofreadMessageInput: Bool = false
     @State private var tempProofreadMessage: String = ""
+    @State private var showEndpointInput: Bool = false
+    @State private var tempEndpoint: String = ""
 
     private let keyboardMonitor = KeyboardMonitor()
     private let statusBarManager = StatusBarManager()
@@ -36,23 +42,39 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            if showApiKeyInput || showProofreadMessageInput {
+            if showApiKeyInput || showProofreadMessageInput || showEndpointInput {
                 if showApiKeyInput {
                     VStack(spacing: 10) {
-                        SecureField("Enter OpenAI API Key", text: $tempApiKey)
+                        Picker("Provider", selection: $transcriptionProvider) {
+                            Text("OpenAI").tag(TranscriptionProvider.openAI)
+                            Text("Azure").tag(TranscriptionProvider.azure)
+                        }
+                        .pickerStyle(.segmented)
+                        .padding()
+
+                        SecureField(transcriptionProvider == .openAI ? "Enter OpenAI API Key" : "Enter Azure API Key", text: $tempApiKey)
                             .textFieldStyle(.roundedBorder)
                             .textContentType(.password)
                             .privacySensitive(true)
                             .padding()
 
+                        if transcriptionProvider == .azure {
+                            TextField("Enter Azure Endpoint URL", text: $azureEndpoint)
+                                .textFieldStyle(.roundedBorder)
+                                .padding()
+                        }
+
                         Button("Save API Key") {
                             apiKey = tempApiKey
-                            UserDefaults.standard.set(
-                                apiKey, forKey: "OPENAI_API_KEY")
+                            UserDefaults.standard.set(apiKey, forKey: "OPENAI_API_KEY")
+                            UserDefaults.standard.set(transcriptionProvider.rawValue, forKey: "TRANSCRIPTION_PROVIDER")
+                            if transcriptionProvider == .azure {
+                                UserDefaults.standard.set(azureEndpoint, forKey: "AZURE_ENDPOINT")
+                            }
                             showApiKeyInput = false
                             tempApiKey = ""
                         }
-                        .disabled(tempApiKey.isEmpty)
+                        .disabled(tempApiKey.isEmpty || (transcriptionProvider == .azure && azureEndpoint.isEmpty))
                     }
                 }
 
@@ -116,6 +138,7 @@ struct ContentView: View {
                     apiKey = ""
                     tempApiKey = ""
                     UserDefaults.standard.removeObject(forKey: "OPENAI_API_KEY")
+                    UserDefaults.standard.removeObject(forKey: "AZURE_ENDPOINT")
                     showApiKeyInput = true
                 }
             }
@@ -136,16 +159,12 @@ struct ContentView: View {
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
 
             if isRecording && !isGlobePressed {
-
                 isRecording = false
                 stopRecording()
-                
             } else if !isRecording && isGlobePressed {
-                
                 isRecording = true
                 isProofreadingMode = isControlPressed
                 startRecording()
-                
             }
 
             statusBarManager.setRecording(isRecording)
@@ -220,7 +239,7 @@ struct ContentView: View {
 
         guard !apiKey.isEmpty else {
             Task { @MainActor in
-                errorMessage = "OpenAI API key not set"
+                errorMessage = "API key not set"
                 resetRecordingState()
             }
             return
@@ -228,7 +247,23 @@ struct ContentView: View {
 
         isTranscribing = true
         statusBarManager.setTranscribing(true)
-        let transcriptionService = TranscriptionService(apiKey: apiKey)
+
+        let config: TranscriptionConfig
+        switch transcriptionProvider {
+        case .openAI:
+            config = TranscriptionConfig(
+                url: "https://api.openai.com/v1/audio/transcriptions",
+                apiKey: apiKey,
+                provider: .openAI
+            )
+        case .azure:
+            config = TranscriptionConfig(
+                url: azureEndpoint,
+                apiKey: apiKey,
+                provider: .azure
+            )
+        }
+        let transcriptionService = TranscriptionService(config: config)
 
         Task {
             defer {
@@ -258,7 +293,7 @@ struct ContentView: View {
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {
                     errorMessage =
-                        "Invalid API key. Please check your OpenAI API key."
+                        "Invalid API key. Please check your API key."
                     KeyboardManager.typeText(errorMessage!)
                 }
             } catch TranscriptionError.serverError(let errorString) {

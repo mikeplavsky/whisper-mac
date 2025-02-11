@@ -16,9 +16,13 @@
    - Foundation: Core functionality
 
 3. **External APIs**
-   - OpenAI Whisper API: Audio transcription
+   - Transcription Services:
+     - OpenAI Whisper API: Audio transcription
+     - Azure OpenAI API: Alternative transcription service
    - OpenAI GPT-4: Text proofreading
-   - API Version: Latest stable
+   - API Versions:
+     - OpenAI: Latest stable
+     - Azure: 2024-06-01
 
 ### Development Tools
 1. **Xcode**
@@ -79,6 +83,13 @@ whispererUITests/
    - Network connectivity needed
    - Whisper API access
    - GPT-4 API access
+
+2. **Azure OpenAI API**
+   - Valid API key required
+   - Valid endpoint URL required
+   - Rate limits apply
+   - Network connectivity needed
+   - Whisper deployment access
 
 ### Performance Considerations
 1. **Audio Processing**

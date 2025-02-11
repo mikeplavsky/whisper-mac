@@ -11,7 +11,14 @@ The application is in a stable production state with all core requirements met:
 - Error handling and user feedback
 
 ## Recent Changes
-1. Initial implementation of core functionality:
+1. Added Azure OpenAI Support:
+   - Support for both OpenAI and Azure transcription providers
+   - Provider selection in settings UI
+   - Azure endpoint configuration
+   - Different authentication handling per provider
+   - Seamless switching between providers
+
+2. Initial implementation of core functionality:
    - Voice recording using AVAudioRecorder
    - Transcription using OpenAI's Whisper API
    - Proofreading using GPT-4
@@ -52,10 +59,11 @@ The application is in a stable production state with all core requirements met:
 
 ## Current Focus
 1. **Stability & Performance**
-   - Monitoring API usage and performance
+   - Monitoring API usage and performance across providers
    - Identifying optimization opportunities
    - Battery impact assessment
-   - Error pattern analysis
+   - Error pattern analysis for both OpenAI and Azure
+   - Provider-specific error handling improvements
 
 2. **Documentation & Testing**
    - Implementing comprehensive error logging

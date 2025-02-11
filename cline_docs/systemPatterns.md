@@ -70,6 +70,12 @@ The application follows a modular architecture with clear separation of concerns
 ## Technical Decisions
 
 ### 1. API Integration
+- Provider-based transcription service
+  - OpenAI Whisper API
+  - Azure OpenAI API
+- Provider-specific authentication
+  - OpenAI: Bearer token
+  - Azure: api-key header
 - REST-based communication
 - Multipart form data for audio
 - JSON for chat completions
@@ -84,8 +90,10 @@ The application follows a modular architecture with clear separation of concerns
 
 ### 3. Security
 - API key storage in UserDefaults
+- Provider configuration persistence
 - Secure text field for API key input
 - Privacy-sensitive data handling
+- Provider-specific endpoint storage
 
 ### 4. Performance
 - Asynchronous operations

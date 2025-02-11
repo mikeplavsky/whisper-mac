@@ -12,12 +12,33 @@ struct ContentView: View {
     @State private var isTranscribing = false
     @State private var isProofreadEnabled = false
     @State private var errorMessage: String?
-    @State private var apiKey: String =
-        UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
-    @State private var serviceURL: String =
-        UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
-    @State private var isUsingAzure: Bool =
-        UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
+    private func updateCredentials(forAzure: Bool) {
+        if forAzure {
+            if let azureEndpoint = UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") {
+                serviceURL = azureEndpoint
+                apiKey = UserDefaults.standard.string(forKey: "AZURE_OPENAI_API_KEY") ?? ""
+            }
+        } else {
+            serviceURL = "https://api.openai.com/v1/audio/transcriptions"
+            apiKey = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+        }
+    }
+    
+    @State private var isUsingAzure: Bool = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
+    @State private var apiKey: String = {
+        let isUsingAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
+        if isUsingAzure {
+            return UserDefaults.standard.string(forKey: "AZURE_OPENAI_API_KEY") ?? ""
+        }
+        return UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+    }()
+    @State private var serviceURL: String = {
+        let isUsingAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
+        if isUsingAzure {
+            return UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") ?? "https://api.openai.com/v1/audio/transcriptions"
+        }
+        return UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
+    }()
     @State private var proofreadSystemMessage: String =
         UserDefaults.standard.string(forKey: "PROOFREAD_SYSTEM_MESSAGE")
         ?? ContentView.defaultProofreadSystemMessage
@@ -48,16 +69,7 @@ struct ContentView: View {
                     isUsingAzure = newValue
                     UserDefaults.standard.set(newValue, forKey: "IS_USING_AZURE")
                     
-                    // Update service URL based on toggle
-                    if newValue {
-                        if let azureEndpoint = UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") {
-                            serviceURL = azureEndpoint
-                            apiKey = UserDefaults.standard.string(forKey: "AZURE_OPENAI_API_KEY") ?? ""
-                        }
-                    } else {
-                        serviceURL = "https://api.openai.com/v1/audio/transcriptions"
-                        apiKey = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
-                    }
+                    updateCredentials(forAzure: newValue)
                 }
             ))
             .padding()

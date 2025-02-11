@@ -54,6 +54,7 @@ class TranscriptionService {
         case .openAI:
             request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
         case .azure:
+            // Azure OpenAI requires api-key header
             request.setValue(config.apiKey, forHTTPHeaderField: "api-key")
         }
         request.setValue(

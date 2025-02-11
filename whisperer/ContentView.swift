@@ -16,6 +16,8 @@ struct ContentView: View {
         UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
     @State private var serviceURL: String =
         UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
+    @State private var isUsingAzure: Bool =
+        UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
     @State private var proofreadSystemMessage: String =
         UserDefaults.standard.string(forKey: "PROOFREAD_SYSTEM_MESSAGE")
         ?? ContentView.defaultProofreadSystemMessage
@@ -40,6 +42,26 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 20) {
+            Toggle("Use Azure OpenAI", isOn: Binding(
+                get: { isUsingAzure },
+                set: { newValue in
+                    isUsingAzure = newValue
+                    UserDefaults.standard.set(newValue, forKey: "IS_USING_AZURE")
+                    
+                    // Update service URL based on toggle
+                    if newValue {
+                        if let azureEndpoint = UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") {
+                            serviceURL = azureEndpoint
+                            apiKey = UserDefaults.standard.string(forKey: "AZURE_OPENAI_API_KEY") ?? ""
+                        }
+                    } else {
+                        serviceURL = "https://api.openai.com/v1/audio/transcriptions"
+                        apiKey = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+                    }
+                }
+            ))
+            .padding()
+            
             if showApiKeyInput || showProofreadMessageInput || showEndpointInput {
                 if showApiKeyInput {
                     VStack(spacing: 10) {

@@ -17,12 +17,15 @@
 
 3. **External APIs**
    - Transcription Services:
-     - OpenAI Whisper API: Audio transcription
+     - OpenAI Whisper API: Primary transcription service
      - Azure OpenAI API: Alternative transcription service
-   - OpenAI GPT-4: Text proofreading
+     - Provider switching via UI toggle
+   - Text Proofreading:
+     - OpenAI GPT-4: Text improvement (OpenAI only)
+     - Azure support planned for future
    - API Versions:
      - OpenAI: Latest stable
-     - Azure: 2024-06-01
+     - Azure: 2024-02-01-preview
 
 ### Development Tools
 1. **Xcode**
@@ -62,6 +65,7 @@ whispererUITests/
 - No external package dependencies (CocoaPods/SPM)
 - Relies on built-in frameworks
 - OpenAI API access required
+- Azure OpenAI API access optional
 
 ## Technical Constraints
 
@@ -81,15 +85,27 @@ whispererUITests/
    - Valid API key required
    - Rate limits apply
    - Network connectivity needed
-   - Whisper API access
-   - GPT-4 API access
+   - Used for:
+     - Whisper API (transcription when OpenAI selected)
+     - GPT-4 API (proofreading always)
 
 2. **Azure OpenAI API**
    - Valid API key required
    - Valid endpoint URL required
    - Rate limits apply
    - Network connectivity needed
-   - Whisper deployment access
+   - Used for:
+     - Whisper deployment (transcription when Azure selected)
+     - Future: GPT-4 deployment for proofreading
+
+### Configuration Management
+1. **UserDefaults Keys**
+   - OPENAI_API_KEY: OpenAI authentication
+   - AZURE_OPENAI_API_KEY: Azure authentication
+   - AZURE_OPENAI_ENDPOINT: Azure service endpoint
+   - TRANSCRIPTION_SERVICE_URL: Current transcription endpoint
+   - IS_USING_AZURE: Provider toggle state
+   - PROOFREAD_SYSTEM_MESSAGE: Proofreading prompt
 
 ### Performance Considerations
 1. **Audio Processing**
@@ -101,6 +117,7 @@ whispererUITests/
    - API response times
    - Timeout handling
    - Error recovery
+   - Provider-specific error handling
 
 3. **Memory**
    - Audio buffer management
@@ -111,6 +128,7 @@ whispererUITests/
    - Secure storage in UserDefaults
    - Private input field
    - Clear key option
+   - Separate keys for each provider
 
 2. **Permissions**
    - Microphone access
@@ -136,6 +154,7 @@ whispererUITests/
 - Function documentation
 - Error descriptions
 - User-facing messages
+- Provider configuration guides
 
 ### Deployment
 - App bundling

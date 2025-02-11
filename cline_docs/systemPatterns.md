@@ -14,10 +14,11 @@ The application follows a modular architecture with clear separation of concerns
    - State management for recording and transcription
    - Error handling and user feedback
    - Settings management
+   - Provider switching interface
 
 3. **Services Layer**
-   - TranscriptionService: Handles audio transcription via OpenAI API
-   - CompletionService: Manages proofreading via GPT-4
+   - TranscriptionService: Handles audio transcription via OpenAI/Azure API
+   - CompletionService: Manages proofreading via OpenAI GPT-4
    - StatusBarManager: Controls system tray integration
    - KeyboardManager: Handles system-wide text input
    - KeyboardMonitor: Manages global keyboard event monitoring
@@ -47,6 +48,11 @@ The application follows a modular architecture with clear separation of concerns
 - AppDelegate for application lifecycle
 - Window delegate for window management
 
+### 6. Strategy Pattern
+- Provider-based authentication strategy
+- Different auth headers based on provider type
+- Extensible for additional providers
+
 ## Data Flow
 1. **Input Flow**
    - Keyboard event → KeyboardMonitor
@@ -60,49 +66,71 @@ The application follows a modular architecture with clear separation of concerns
    - ContentView maintains primary state
    - StatusBarManager reflects system state
    - UserDefaults for persistent settings
+   - Provider state management via toggle
 
 ## Error Handling
 - Custom error types for each service
 - Comprehensive error messages
 - User-friendly error display
 - Graceful degradation
+- Provider-specific error handling
 
 ## Technical Decisions
 
 ### 1. API Integration
+- Provider Switching Mechanism
+  - UI toggle for OpenAI/Azure selection
+  - Separate credential storage for each provider
+  - Automatic endpoint configuration
+  - Service-specific authentication
+  - CompletionService remains OpenAI-only
+
 - Smart provider detection
   - URL pattern-based provider identification
   - Automatic authentication header selection
   - Supports OpenAI and Azure endpoints
   - Extensible for future providers
+
 - Provider-specific handling
   - OpenAI: Bearer token auth for openai.com URLs
   - Azure: api-key header for azure URLs
   - Default to OpenAI for unknown patterns
-- REST-based communication
-- Multipart form data for audio
-- JSON for chat completions
-- Timeout handling
-- Error categorization
 
-### 2. Audio Handling
+- REST-based communication
+  - Multipart form data for audio
+  - JSON for chat completions
+  - Timeout handling
+  - Error categorization
+
+### 2. Configuration Management
+- UserDefaults Keys
+  - OPENAI_API_KEY: OpenAI authentication
+  - AZURE_OPENAI_API_KEY: Azure authentication
+  - AZURE_OPENAI_ENDPOINT: Azure service endpoint
+  - TRANSCRIPTION_SERVICE_URL: Current transcription endpoint
+  - IS_USING_AZURE: Provider toggle state
+  - PROOFREAD_SYSTEM_MESSAGE: Proofreading prompt
+
+### 3. Audio Handling
 - AVFoundation for recording
 - M4A format for audio
 - 16kHz sample rate
 - Single channel audio
 
-### 3. Security
+### 4. Security
 - API key storage in UserDefaults
 - Service URL persistence
 - Secure text field for API key input
 - Privacy-sensitive data handling
 - URL validation and sanitization
+- Separate credential management per provider
 
-### 4. Performance
+### 5. Performance
 - Asynchronous operations
 - Timeout mechanisms
 - Resource cleanup
 - Memory management
+- Provider-specific optimizations
 
 ## Code Organization
 ```

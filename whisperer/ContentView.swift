@@ -19,7 +19,7 @@ struct ContentView: View {
                 apiKey = UserDefaults.standard.string(forKey: "AZURE_OPENAI_API_KEY") ?? ""
             }
         } else {
-            serviceURL = "https://api.openai.com/v1/audio/transcriptions"
+            serviceURL = UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
             apiKey = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
         }
     }

@@ -287,7 +287,9 @@ struct ContentView: View {
                         audioFileURL: fileURL)
 
                 if isProofreadingMode {
-                    let completionService = CompletionService(apiKey: apiKey)
+                    // Always use OpenAI key for completion service since Azure support isn't implemented yet
+                    let openAIKey = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+                    let completionService = CompletionService(apiKey: openAIKey)
                     transcriptionText = try await completionService.complete(
                         systemMessage: proofreadSystemMessage,
                         userMessage: transcriptionText

@@ -13,7 +13,7 @@ struct TranscriptionConfig {
     }
 }
 
-private enum Provider {
+enum Provider {
     case openAI
     case azure
     

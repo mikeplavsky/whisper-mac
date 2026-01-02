@@ -16,11 +16,11 @@ struct ContentView: View {
         if forAzure {
             if let azureEndpoint = UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") {
                 serviceURL = azureEndpoint
-                apiKey = UserDefaults.standard.string(forKey: "AZURE_OPENAI_API_KEY") ?? ""
+                apiKey = KeychainManager.shared.azureOpenAIKey ?? ""
             }
         } else {
             serviceURL = UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
-            apiKey = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+            apiKey = KeychainManager.shared.openAIKey ?? ""
         }
     }
     
@@ -28,9 +28,9 @@ struct ContentView: View {
     @State private var apiKey: String = {
         let isUsingAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
         if isUsingAzure {
-            return UserDefaults.standard.string(forKey: "AZURE_OPENAI_API_KEY") ?? ""
+            return KeychainManager.shared.azureOpenAIKey ?? ""
         }
-        return UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+        return KeychainManager.shared.openAIKey ?? ""
     }()
     @State private var serviceURL: String = {
         let isUsingAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
@@ -89,7 +89,7 @@ struct ContentView: View {
 
                         Button("Save") {
                             apiKey = tempApiKey
-                            UserDefaults.standard.set(apiKey, forKey: "OPENAI_API_KEY")
+                            KeychainManager.shared.openAIKey = apiKey
                             UserDefaults.standard.set(serviceURL, forKey: "TRANSCRIPTION_SERVICE_URL")
                             showApiKeyInput = false
                             tempApiKey = ""
@@ -149,15 +149,25 @@ struct ContentView: View {
         }
         .padding()
         .onAppear {
+            // Migrate API keys from UserDefaults to Keychain on first run
+            KeychainManager.shared.migrateFromUserDefaults()
+
             setupKeyboardMonitor()
             checkMicrophonePermission()
+
+            // Re-check apiKey after migration
+            if apiKey.isEmpty {
+                let isAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
+                apiKey = isAzure ? (KeychainManager.shared.azureOpenAIKey ?? "") : (KeychainManager.shared.openAIKey ?? "")
+            }
             showApiKeyInput = apiKey.isEmpty
 
             statusBarManager.setClearAPIKeyCallback {
                 DispatchQueue.main.async {
                     apiKey = ""
                     tempApiKey = ""
-                    UserDefaults.standard.removeObject(forKey: "OPENAI_API_KEY")
+                    KeychainManager.shared.openAIKey = nil
+                    KeychainManager.shared.azureOpenAIKey = nil
                     UserDefaults.standard.removeObject(forKey: "TRANSCRIPTION_SERVICE_URL")
                     showApiKeyInput = true
                 }
@@ -288,7 +298,7 @@ struct ContentView: View {
 
                 if isProofreadingMode {
                     // Always use OpenAI key for completion service since Azure support isn't implemented yet
-                    let openAIKey = UserDefaults.standard.string(forKey: "OPENAI_API_KEY") ?? ""
+                    let openAIKey = KeychainManager.shared.openAIKey ?? ""
                     let completionService = CompletionService(apiKey: openAIKey)
                     transcriptionText = try await completionService.complete(
                         systemMessage: proofreadSystemMessage,

@@ -104,3 +104,7 @@ Temporary Items
 DerivedData/
 *.xcuserstate
 project.xcworkspace/
+
+# Code coverage/profiling data
+*.profraw
+*.profdata

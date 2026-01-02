@@ -76,7 +76,7 @@ class TranscriptionService {
         data.append(
             "Content-Disposition: form-data; name=\"model\"\r\n\r\n".data(
                 using: .utf8)!)
-        data.append("whisper-1".data(using: .utf8)!)
+        data.append("gpt-4o-transcribe".data(using: .utf8)!)
         
         // Add language parameter
         data.append("\r\n--\(boundary)\r\n".data(using: .utf8)!)

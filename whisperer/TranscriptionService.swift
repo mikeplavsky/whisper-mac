@@ -47,6 +47,19 @@ class TranscriptionService {
     init(config: TranscriptionConfig) {
         self.config = config
     }
+    
+    private func mimeType(for url: URL) -> String {
+        switch url.pathExtension.lowercased() {
+        case "m4a":
+            return "audio/m4a"
+        case "wav":
+            return "audio/wav"
+        case "mp3":
+            return "audio/mpeg"
+        default:
+            return "application/octet-stream"
+        }
+    }
 
     func transcribe(audioFileURL: URL) async throws -> String {
         let url = URL(string: config.url)!
@@ -75,7 +88,7 @@ class TranscriptionService {
         data.append(
             "Content-Disposition: form-data; name=\"file\"; filename=\"\(audioFileURL.lastPathComponent)\"\r\n"
                 .data(using: .utf8)!)
-        data.append("Content-Type: audio/wav\r\n\r\n".data(using: .utf8)!)
+        data.append("Content-Type: \(mimeType(for: audioFileURL))\r\n\r\n".data(using: .utf8)!)
         data.append(try Data(contentsOf: audioFileURL))
 
         // Add model parameter
@@ -119,9 +132,6 @@ class TranscriptionService {
 
             let transcription = try JSONDecoder().decode(
                 TranscriptionResponse.self, from: responseData)
-
-            // Clean up recording file after successful transcription
-            try? FileManager.default.removeItem(at: audioFileURL)
 
             return transcription.text
         } catch let error as TranscriptionError {

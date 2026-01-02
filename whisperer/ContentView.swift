@@ -2,6 +2,9 @@ import AVFoundation
 import SwiftUI
 
 struct ContentView: View {
+    let keyboardMonitor: KeyboardMonitor
+    let statusBarManager: StatusBarManager
+
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
     @State private var microphonePermissionGranted = false
@@ -10,10 +13,8 @@ struct ContentView: View {
     @State private var errorMessage: String?
     private func updateCredentials(forAzure: Bool) {
         if forAzure {
-            if let azureEndpoint = UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") {
-                serviceURL = azureEndpoint
-                apiKey = KeychainManager.shared.azureOpenAIKey ?? ""
-            }
+            serviceURL = UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") ?? ""
+            apiKey = KeychainManager.shared.azureOpenAIKey ?? ""
         } else {
             serviceURL = UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
             apiKey = KeychainManager.shared.openAIKey ?? ""
@@ -31,20 +32,22 @@ struct ContentView: View {
     @State private var serviceURL: String = {
         let isUsingAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
         if isUsingAzure {
-            return UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") ?? "https://api.openai.com/v1/audio/transcriptions"
+            return UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") ?? ""
         }
         return UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
     }()
-    @State private var showApiKeyInput: Bool = false
+    @State private var showSettings: Bool = false
     @State private var tempApiKey: String = ""
-    @State private var showEndpointInput: Bool = false
-    @State private var tempEndpoint: String = ""
 
-    private let keyboardMonitor = KeyboardMonitor()
-    private let statusBarManager = StatusBarManager()
+    init(keyboardMonitor: KeyboardMonitor, statusBarManager: StatusBarManager) {
+        self.keyboardMonitor = keyboardMonitor
+        self.statusBarManager = statusBarManager
 
-    init() {
         statusBarManager.setShowWindowCallback {
+            if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
+                appDelegate.showMainWindow()
+                return
+            }
             if let window = NSApplication.shared.windows.first {
                 window.makeKeyAndOrderFront(nil)
                 NSApplication.shared.activate(ignoringOtherApps: true)
@@ -61,32 +64,36 @@ struct ContentView: View {
                     UserDefaults.standard.set(newValue, forKey: "IS_USING_AZURE")
                     
                     updateCredentials(forAzure: newValue)
+                    showSettings = apiKey.isEmpty || serviceURL.isEmpty
                 }
             ))
             .padding()
             
-            if showApiKeyInput || showEndpointInput {
-                if showApiKeyInput {
-                    VStack(spacing: 10) {
-                        TextField("Service URL", text: $serviceURL)
-                            .textFieldStyle(.roundedBorder)
-                            .padding()
+            if showSettings {
+                VStack(spacing: 10) {
+                    TextField(isUsingAzure ? "Azure Endpoint URL" : "Service URL", text: $serviceURL)
+                        .textFieldStyle(.roundedBorder)
+                        .padding()
 
-                        SecureField("API Key", text: $tempApiKey)
-                            .textFieldStyle(.roundedBorder)
-                            .textContentType(.password)
-                            .privacySensitive(true)
-                            .padding()
+                    SecureField(isUsingAzure ? "Azure API Key" : "OpenAI API Key", text: $tempApiKey)
+                        .textFieldStyle(.roundedBorder)
+                        .textContentType(.password)
+                        .privacySensitive(true)
+                        .padding()
 
-                        Button("Save") {
-                            apiKey = tempApiKey
+                    Button("Save") {
+                        apiKey = tempApiKey
+                        if isUsingAzure {
+                            KeychainManager.shared.azureOpenAIKey = apiKey
+                            UserDefaults.standard.set(serviceURL, forKey: "AZURE_OPENAI_ENDPOINT")
+                        } else {
                             KeychainManager.shared.openAIKey = apiKey
                             UserDefaults.standard.set(serviceURL, forKey: "TRANSCRIPTION_SERVICE_URL")
-                            showApiKeyInput = false
-                            tempApiKey = ""
                         }
-                        .disabled(tempApiKey.isEmpty || serviceURL.isEmpty)
+                        showSettings = false
+                        tempApiKey = ""
                     }
+                    .disabled(tempApiKey.isEmpty || serviceURL.isEmpty)
                 }
             }
 
@@ -120,6 +127,14 @@ struct ContentView: View {
             }
         }
         .padding()
+        .background(
+            WindowAccessor { window in
+                Task { @MainActor in
+                    guard let window else { return }
+                    (NSApplication.shared.delegate as? AppDelegate)?.attachWindowIfNeeded(window)
+                }
+            }
+        )
         .onAppear {
             // Migrate API keys from UserDefaults to Keychain on first run
             KeychainManager.shared.migrateFromUserDefaults()
@@ -132,7 +147,7 @@ struct ContentView: View {
                 let isAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
                 apiKey = isAzure ? (KeychainManager.shared.azureOpenAIKey ?? "") : (KeychainManager.shared.openAIKey ?? "")
             }
-            showApiKeyInput = apiKey.isEmpty
+            showSettings = apiKey.isEmpty || serviceURL.isEmpty
 
             statusBarManager.setClearAPIKeyCallback {
                 DispatchQueue.main.async {
@@ -141,7 +156,9 @@ struct ContentView: View {
                     KeychainManager.shared.openAIKey = nil
                     KeychainManager.shared.azureOpenAIKey = nil
                     UserDefaults.standard.removeObject(forKey: "TRANSCRIPTION_SERVICE_URL")
-                    showApiKeyInput = true
+                    UserDefaults.standard.removeObject(forKey: "AZURE_OPENAI_ENDPOINT")
+                    serviceURL = UserDefaults.standard.bool(forKey: "IS_USING_AZURE") ? "" : "https://api.openai.com/v1/audio/transcriptions"
+                    showSettings = true
                 }
             }
         }
@@ -149,17 +166,19 @@ struct ContentView: View {
 
     private func setupKeyboardMonitor() {
         keyboardMonitor.onGlobeKeyPress = { isGlobePressed, _ in
-            guard microphonePermissionGranted && !apiKey.isEmpty else { return }
+            Task { @MainActor in
+                guard microphonePermissionGranted && !apiKey.isEmpty && !serviceURL.isEmpty else { return }
 
-            if isRecording && !isGlobePressed {
-                isRecording = false
-                stopRecording()
-            } else if !isRecording && isGlobePressed {
-                isRecording = true
-                startRecording()
+                if isRecording && !isGlobePressed {
+                    isRecording = false
+                    stopRecording()
+                } else if !isRecording && isGlobePressed {
+                    isRecording = true
+                    startRecording()
+                }
+
+                statusBarManager.setRecording(isRecording)
             }
-
-            statusBarManager.setRecording(isRecording)
         }
     }
 
@@ -184,8 +203,8 @@ struct ContentView: View {
 
     func startRecording() {
         print("Starting recording...")
-        let fileName = "recording.m4a"
-        let directory = FileManager.default.homeDirectoryForCurrentUser
+        let fileName = "whisperer-recording-\(UUID().uuidString).m4a"
+        let directory = FileManager.default.temporaryDirectory
         let fileURL = directory.appendingPathComponent(fileName)
         let settings =
             [
@@ -236,6 +255,14 @@ struct ContentView: View {
             }
             return
         }
+        
+        guard !serviceURL.isEmpty else {
+            Task { @MainActor in
+                errorMessage = "Service URL not set"
+                resetRecordingState()
+            }
+            return
+        }
 
         isTranscribing = true
         statusBarManager.setTranscribing(true)
@@ -248,6 +275,7 @@ struct ContentView: View {
 
         Task {
             defer {
+                try? FileManager.default.removeItem(at: fileURL)
                 Task { @MainActor in
                     resetRecordingState()
                 }

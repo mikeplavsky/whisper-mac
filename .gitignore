@@ -104,6 +104,10 @@ Temporary Items
 DerivedData/
 *.xcuserstate
 project.xcworkspace/
+.xcode-deriveddata/
+*.xcresult
+.xcode-test-results*/
+.xcode-test-results*
 
 # Code coverage/profiling data
 *.profraw

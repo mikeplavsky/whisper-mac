@@ -4,6 +4,13 @@ import AppKit
 struct TranscriptionConfig {
     let url: String
     let apiKey: String
+    let timeout: TimeInterval
+
+    init(url: String, apiKey: String, timeout: TimeInterval = 10) {
+        self.url = url
+        self.apiKey = apiKey
+        self.timeout = timeout
+    }
 }
 
 private enum Provider {
@@ -91,7 +98,7 @@ class TranscriptionService {
         request.httpBody = data
 
         do {
-            let (responseData, response) = try await withTimeout(seconds: 5) {
+            let (responseData, response) = try await withTimeout(seconds: config.timeout) {
                 try await URLSession.shared.data(for: request)
             }
 
@@ -112,6 +119,10 @@ class TranscriptionService {
 
             let transcription = try JSONDecoder().decode(
                 TranscriptionResponse.self, from: responseData)
+
+            // Clean up recording file after successful transcription
+            try? FileManager.default.removeItem(at: audioFileURL)
+
             return transcription.text
         } catch let error as TranscriptionError {
             throw error

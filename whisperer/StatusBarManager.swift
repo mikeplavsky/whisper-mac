@@ -4,7 +4,6 @@ class StatusBarManager {
     private var statusItem: NSStatusItem
     private var onShowWindow: (() -> Void)?
     private var onClearAPIKey: (() -> Void)?
-    private var onEditProofreadMessage: (() -> Void)?
     private var isRecording: Bool = false
     private var isTranscribing: Bool = false
 
@@ -31,24 +30,6 @@ class StatusBarManager {
         )
         showWindowItem.target = self
         menu.addItem(showWindowItem)
-
-        // Clear API Key item
-        let clearAPIKeyItem = NSMenuItem(
-            title: "Clear API Key",
-            action: #selector(clearAPIKey),
-            keyEquivalent: ""
-        )
-        clearAPIKeyItem.target = self
-        //menu.addItem(clearAPIKeyItem)
-
-        // Edit Prompt item
-        let editProofreadMessageItem = NSMenuItem(
-            title: "Edit Prompt",
-            action: #selector(editProofreadMessage),
-            keyEquivalent: ""
-        )
-        editProofreadMessageItem.target = self
-        //menu.addItem(editProofreadMessageItem)
 
         // Separator
         menu.addItem(NSMenuItem.separator())
@@ -100,14 +81,5 @@ class StatusBarManager {
 
     func setClearAPIKeyCallback(_ callback: @escaping () -> Void) {
         onClearAPIKey = callback
-    }
-
-    @objc private func editProofreadMessage() {
-        onEditProofreadMessage?()
-        onShowWindow?()
-    }
-
-    func setEditProofreadMessageCallback(_ callback: @escaping () -> Void) {
-        onEditProofreadMessage = callback
     }
 }

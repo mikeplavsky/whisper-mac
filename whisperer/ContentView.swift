@@ -2,15 +2,11 @@ import AVFoundation
 import SwiftUI
 
 struct ContentView: View {
-    private static let defaultProofreadSystemMessage =
-        "You are a proofreader. Check the provided text for errors and provide the revised version . Return only the improved text without any explanations."
-
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
     @State private var microphonePermissionGranted = false
     @State private var transcription: String = ""
     @State private var isTranscribing = false
-    @State private var isProofreadEnabled = false
     @State private var errorMessage: String?
     private func updateCredentials(forAzure: Bool) {
         if forAzure {
@@ -39,13 +35,8 @@ struct ContentView: View {
         }
         return UserDefaults.standard.string(forKey: "TRANSCRIPTION_SERVICE_URL") ?? "https://api.openai.com/v1/audio/transcriptions"
     }()
-    @State private var proofreadSystemMessage: String =
-        UserDefaults.standard.string(forKey: "PROOFREAD_SYSTEM_MESSAGE")
-        ?? ContentView.defaultProofreadSystemMessage
     @State private var showApiKeyInput: Bool = false
     @State private var tempApiKey: String = ""
-    @State private var showProofreadMessageInput: Bool = false
-    @State private var tempProofreadMessage: String = ""
     @State private var showEndpointInput: Bool = false
     @State private var tempEndpoint: String = ""
 
@@ -74,7 +65,7 @@ struct ContentView: View {
             ))
             .padding()
             
-            if showApiKeyInput || showProofreadMessageInput || showEndpointInput {
+            if showApiKeyInput || showEndpointInput {
                 if showApiKeyInput {
                     VStack(spacing: 10) {
                         TextField("Service URL", text: $serviceURL)
@@ -95,25 +86,6 @@ struct ContentView: View {
                             tempApiKey = ""
                         }
                         .disabled(tempApiKey.isEmpty || serviceURL.isEmpty)
-                    }
-                }
-
-                if showProofreadMessageInput {
-                    VStack(spacing: 10) {
-                        TextEditor(text: $tempProofreadMessage)
-                            .frame(height: 100)
-                            .textFieldStyle(.roundedBorder)
-                            .padding()
-
-                        Button("Save") {
-                            proofreadSystemMessage = tempProofreadMessage
-                            UserDefaults.standard.set(
-                                proofreadSystemMessage,
-                                forKey: "PROOFREAD_SYSTEM_MESSAGE")
-                            showProofreadMessageInput = false
-                            tempProofreadMessage = ""
-                        }
-                        .disabled(tempProofreadMessage.isEmpty)
                     }
                 }
             }
@@ -172,20 +144,11 @@ struct ContentView: View {
                     showApiKeyInput = true
                 }
             }
-
-            statusBarManager.setEditProofreadMessageCallback {
-                DispatchQueue.main.async {
-                    tempProofreadMessage = proofreadSystemMessage
-                    showProofreadMessageInput = true
-                }
-            }
         }
     }
 
-    @State private var isProofreadingMode = false
-
     private func setupKeyboardMonitor() {
-        keyboardMonitor.onGlobeKeyPress = { isGlobePressed, isControlPressed in
+        keyboardMonitor.onGlobeKeyPress = { isGlobePressed, _ in
             guard microphonePermissionGranted && !apiKey.isEmpty else { return }
 
             if isRecording && !isGlobePressed {
@@ -193,7 +156,6 @@ struct ContentView: View {
                 stopRecording()
             } else if !isRecording && isGlobePressed {
                 isRecording = true
-                isProofreadingMode = isControlPressed
                 startRecording()
             }
 
@@ -292,19 +254,8 @@ struct ContentView: View {
             }
 
             do {
-                var transcriptionText =
-                    try await transcriptionService.transcribe(
-                        audioFileURL: fileURL)
-
-                if isProofreadingMode {
-                    // Always use OpenAI key for completion service since Azure support isn't implemented yet
-                    let openAIKey = KeychainManager.shared.openAIKey ?? ""
-                    let completionService = CompletionService(apiKey: openAIKey)
-                    transcriptionText = try await completionService.complete(
-                        systemMessage: proofreadSystemMessage,
-                        userMessage: transcriptionText
-                    )
-                }
+                let transcriptionText = try await transcriptionService.transcribe(
+                    audioFileURL: fileURL)
 
                 await MainActor.run {
                     transcription = transcriptionText

@@ -22,11 +22,10 @@ struct whispererApp: App {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "whisperer", category: "AppDelegate")
     var window: NSWindow?
     private var configuredWindowID: ObjectIdentifier?
-    private var windowDelegateProxies: [ObjectIdentifier: WindowDelegateProxy] = [:]
     let keyboardMonitor = KeyboardMonitor()
     let statusBarManager = StatusBarManager()
     
@@ -48,7 +47,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self.window = window
         }
         window.isReleasedWhenClosed = false
-        installCloseInterception(on: window)
+        window.delegate = self
     }
 
     @MainActor
@@ -61,60 +60,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @MainActor
-    private func installCloseInterception(on window: NSWindow) {
-        let windowID = ObjectIdentifier(window)
-
-        if let existingProxy = window.delegate as? WindowDelegateProxy {
-            windowDelegateProxies[windowID] = existingProxy
-        } else {
-            let proxy = WindowDelegateProxy(originalDelegate: window.delegate)
-            windowDelegateProxies[windowID] = proxy
-            window.delegate = proxy
-        }
-
-        if let closeButton = window.standardWindowButton(.closeButton) {
-            closeButton.target = self
-            closeButton.action = #selector(closeButtonPressed(_:))
-        }
-    }
-
-    @objc private func closeButtonPressed(_ sender: Any?) {
-        let windowToHide = (sender as? NSButton)?.window ?? window
-        windowToHide?.orderOut(nil)
-    }
-
-    @MainActor
     func showMainWindow() {
-        let windowToShow = window ?? NSApplication.shared.windows.first ?? createMainWindow()
+        guard let windowToShow = window ?? NSApplication.shared.windows.first(where: { $0.canBecomeKey }) else {
+            logger.error("Show requested, but no key-capable window was found.")
+            return
+        }
 
         attachWindowIfNeeded(windowToShow)
+        windowToShow.collectionBehavior.insert(.canJoinAllSpaces)
+        windowToShow.collectionBehavior.insert(.fullScreenAuxiliary)
         if windowToShow.isMiniaturized {
             windowToShow.deminiaturize(nil)
         }
-        windowToShow.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
-    }
-
-    @MainActor
-    private func createMainWindow() -> NSWindow {
-        logger.info("No existing windows found; creating a new main window.")
-
-        let rootView = ContentView(
-            keyboardMonitor: keyboardMonitor,
-            statusBarManager: statusBarManager
-        )
-        let hostingView = NSHostingView(rootView: rootView)
-
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 200, height: 300),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Whisperer"
-        window.contentView = hostingView
-        self.window = window
-        return window
+        windowToShow.makeKeyAndOrderFront(nil)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -122,5 +81,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             showMainWindow()
         }
         return true
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        sender.orderOut(nil)
+        return false
     }
 }

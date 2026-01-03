@@ -269,7 +269,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Set build number to git commit count\nBUILD_NUMBER=$(git rev-list --count HEAD)\necho \"Setting build number to $BUILD_NUMBER\"\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD_NUMBER\" \"${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}\"\n";
+			shellScript = "# Read and increment build number from file\nBUILD_FILE=\"${SRCROOT}/build_number.txt\"\nBUILD_NUMBER=$(cat \"$BUILD_FILE\")\nBUILD_NUMBER=$((BUILD_NUMBER + 1))\necho \"$BUILD_NUMBER\" > \"$BUILD_FILE\"\necho \"Setting build number to $BUILD_NUMBER\"\n/usr/libexec/PlistBuddy -c \"Set :CFBundleVersion $BUILD_NUMBER\" \"${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

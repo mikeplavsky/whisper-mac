@@ -42,19 +42,6 @@ struct ContentView: View {
     init(keyboardMonitor: KeyboardMonitor, statusBarManager: StatusBarManager) {
         self.keyboardMonitor = keyboardMonitor
         self.statusBarManager = statusBarManager
-
-        statusBarManager.setShowWindowCallback {
-            DispatchQueue.main.async {
-                if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
-                    appDelegate.showMainWindow()
-                    return
-                }
-                if let window = NSApplication.shared.windows.first {
-                    window.makeKeyAndOrderFront(nil)
-                    NSApplication.shared.activate(ignoringOtherApps: true)
-                }
-            }
-        }
     }
 
     var body: some View {

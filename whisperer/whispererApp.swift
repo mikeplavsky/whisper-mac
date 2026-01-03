@@ -13,12 +13,32 @@ struct whispererApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             ContentView(
                 keyboardMonitor: appDelegate.keyboardMonitor,
                 statusBarManager: appDelegate.statusBarManager
             )
+            .background(
+                OpenWindowActionCaptureView { openWindowAction in
+                    Task { @MainActor in
+                        appDelegate.setOpenWindowAction(openWindowAction)
+                    }
+                }
+            )
         }
+    }
+}
+
+private struct OpenWindowActionCaptureView: View {
+    @Environment(\.openWindow) private var openWindow
+    let onCapture: (OpenWindowAction) -> Void
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .onAppear {
+                onCapture(openWindow)
+            }
     }
 }
 
@@ -26,13 +46,65 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "whisperer", category: "AppDelegate")
     var window: NSWindow?
     private var configuredWindowID: ObjectIdentifier?
+    private var windowDelegateProxies: [ObjectIdentifier: WindowDelegateProxy] = [:]
+    private var shouldStartHidden = true
+    @MainActor private var openWindowAction: OpenWindowAction?
     let keyboardMonitor = KeyboardMonitor()
     let statusBarManager = StatusBarManager()
+
+    @MainActor
+    private func isMainWindowCandidate(_ window: NSWindow) -> Bool {
+        if String(describing: type(of: window)) == "NSStatusBarWindow" {
+            return false
+        }
+
+        // Status bar and menu windows should never be treated as our app UI.
+        if window.level >= .statusBar {
+            return false
+        }
+
+        // Our main window is a normal titled window; exclude borderless/system windows.
+        if !window.styleMask.contains(.titled) {
+            return false
+        }
+
+        return true
+    }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Hide dock icon
         NSApplication.shared.setActivationPolicy(.accessory)
+        statusBarManager.setShowWindowCallback { [weak self] in
+            Task { @MainActor in
+                self?.showMainWindow()
+            }
+        }
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleWindowWillCloseNotification(_:)),
+            name: NSWindow.willCloseNotification,
+            object: nil
+        )
+        Task { @MainActor in
+            await configureInitialMainWindowIfPossible()
+        }
         logger.info("Application did finish launching.")
+    }
+
+    @MainActor
+    private func configureInitialMainWindowIfPossible() async {
+        for _ in 0..<10 {
+            if let initialWindow = NSApplication.shared.windows.first(where: { isMainWindowCandidate($0) }) {
+                attachWindowIfNeeded(initialWindow)
+                return
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+    }
+
+    @MainActor
+    func setOpenWindowAction(_ action: OpenWindowAction) {
+        openWindowAction = action
     }
 
     @MainActor
@@ -47,7 +119,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self.window = window
         }
         window.isReleasedWhenClosed = false
-        window.delegate = self
+        configureCloseInterception(for: window)
+    }
+
+    @MainActor
+    private func configureCloseInterception(for window: NSWindow) {
+        let windowID = ObjectIdentifier(window)
+        if let existingProxy = windowDelegateProxies[windowID] {
+            if window.delegate !== existingProxy {
+                existingProxy.originalDelegate = window.delegate
+                window.delegate = existingProxy
+            }
+            return
+        }
+
+        let proxy = WindowDelegateProxy(originalDelegate: window.delegate)
+        windowDelegateProxies[windowID] = proxy
+        window.delegate = proxy
     }
 
     @MainActor
@@ -56,24 +144,62 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.setFrame(NSRect(x: 0, y: 0, width: 200, height: 300), display: true)
         window.center()
-        window.orderOut(nil)
+        if shouldStartHidden {
+            window.orderOut(nil)
+        }
     }
 
     @MainActor
     func showMainWindow() {
-        guard let windowToShow = window ?? NSApplication.shared.windows.first(where: { $0.canBecomeKey }) else {
-            logger.error("Show requested, but no key-capable window was found.")
+        shouldStartHidden = false
+
+        // Prefer the stored window reference if it looks like our real main window.
+        if let storedWindow = window, isMainWindowCandidate(storedWindow) {
+            showExistingWindow(storedWindow)
             return
         }
 
+        let appWindows = NSApplication.shared.windows
+        if let existingMainWindow = appWindows.first(where: { isMainWindowCandidate($0) }) {
+            showExistingWindow(existingMainWindow)
+            return
+        }
+
+        logger.warning("Show requested, but no main window exists; attempting to open a new one.")
+        if let openWindowAction = openWindowAction {
+            let existingWindowIDs = Set(appWindows.map { ObjectIdentifier($0) })
+            openWindowAction(id: "main")
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                if let newlyCreatedWindow = NSApplication.shared.windows.first(where: { window in
+                    let windowID = ObjectIdentifier(window)
+                    return !existingWindowIDs.contains(windowID) && isMainWindowCandidate(window)
+                }) {
+                    showExistingWindow(newlyCreatedWindow)
+                } else if let anyMainWindow = NSApplication.shared.windows.first(where: { isMainWindowCandidate($0) }) {
+                    showExistingWindow(anyMainWindow)
+                } else {
+                    logger.error("Requested a new window, but no main window appeared.")
+                }
+            }
+        } else {
+            logger.error("OpenWindowAction is not available; cannot open a new window.")
+        }
+    }
+
+    @MainActor
+    private func showExistingWindow(_ windowToShow: NSWindow) {
         attachWindowIfNeeded(windowToShow)
         windowToShow.collectionBehavior.insert(.canJoinAllSpaces)
         windowToShow.collectionBehavior.insert(.fullScreenAuxiliary)
+
         if windowToShow.isMiniaturized {
             windowToShow.deminiaturize(nil)
         }
-        NSApplication.shared.activate(ignoringOtherApps: true)
+
+        NSApp.unhide(nil)
         windowToShow.makeKeyAndOrderFront(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -86,5 +212,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         sender.orderOut(nil)
         return false
+    }
+
+    @objc private func handleWindowWillCloseNotification(_ notification: Notification) {
+        guard let closingWindow = notification.object as? NSWindow else { return }
+        Task { @MainActor in
+            windowDelegateProxies.removeValue(forKey: ObjectIdentifier(closingWindow))
+            if closingWindow === window {
+                logger.info("Main window closed; clearing stored reference.")
+                window = nil
+                configuredWindowID = nil
+            }
+        }
     }
 }

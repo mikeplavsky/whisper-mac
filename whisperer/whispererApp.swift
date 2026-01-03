@@ -42,7 +42,7 @@ private struct OpenWindowActionCaptureView: View {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "whisperer", category: "AppDelegate")
     var window: NSWindow?
     private var configuredWindowID: ObjectIdentifier?
@@ -70,6 +70,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         return true
     }
+
+    @MainActor
+    private func findMainWindowCandidate(excluding excludedWindowIDs: Set<ObjectIdentifier> = []) -> NSWindow? {
+        NSApplication.shared.windows.first { window in
+            let windowID = ObjectIdentifier(window)
+            return !excludedWindowIDs.contains(windowID) && isMainWindowCandidate(window)
+        }
+    }
+
+    @MainActor
+    private func waitForMainWindowCandidate(
+        excluding excludedWindowIDs: Set<ObjectIdentifier> = [],
+        attempts: Int,
+        delayNanoseconds: UInt64
+    ) async -> NSWindow? {
+        for _ in 0..<attempts {
+            if let window = findMainWindowCandidate(excluding: excludedWindowIDs) {
+                return window
+            }
+            try? await Task.sleep(nanoseconds: delayNanoseconds)
+        }
+        return nil
+    }
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Hide dock icon
@@ -93,12 +116,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @MainActor
     private func configureInitialMainWindowIfPossible() async {
-        for _ in 0..<10 {
-            if let initialWindow = NSApplication.shared.windows.first(where: { isMainWindowCandidate($0) }) {
-                attachWindowIfNeeded(initialWindow)
-                return
-            }
-            try? await Task.sleep(nanoseconds: 50_000_000)
+        if let initialWindow = await waitForMainWindowCandidate(attempts: 10, delayNanoseconds: 50_000_000) {
+            attachWindowIfNeeded(initialWindow)
         }
     }
 
@@ -170,13 +189,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let existingWindowIDs = Set(appWindows.map { ObjectIdentifier($0) })
             openWindowAction(id: "main")
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 150_000_000)
-                if let newlyCreatedWindow = NSApplication.shared.windows.first(where: { window in
-                    let windowID = ObjectIdentifier(window)
-                    return !existingWindowIDs.contains(windowID) && isMainWindowCandidate(window)
-                }) {
+                if let newlyCreatedWindow = await waitForMainWindowCandidate(
+                    excluding: existingWindowIDs,
+                    attempts: 20,
+                    delayNanoseconds: 50_000_000
+                ) {
                     showExistingWindow(newlyCreatedWindow)
-                } else if let anyMainWindow = NSApplication.shared.windows.first(where: { isMainWindowCandidate($0) }) {
+                } else if let anyMainWindow = findMainWindowCandidate() {
                     showExistingWindow(anyMainWindow)
                 } else {
                     logger.error("Requested a new window, but no main window appeared.")
@@ -207,11 +226,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             showMainWindow()
         }
         return true
-    }
-
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        sender.orderOut(nil)
-        return false
     }
 
     @objc private func handleWindowWillCloseNotification(_ notification: Notification) {

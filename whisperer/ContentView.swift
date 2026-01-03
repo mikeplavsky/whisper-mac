@@ -44,13 +44,15 @@ struct ContentView: View {
         self.statusBarManager = statusBarManager
 
         statusBarManager.setShowWindowCallback {
-            if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
-                appDelegate.showMainWindow()
-                return
-            }
-            if let window = NSApplication.shared.windows.first {
-                window.makeKeyAndOrderFront(nil)
-                NSApplication.shared.activate(ignoringOtherApps: true)
+            DispatchQueue.main.async {
+                if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
+                    appDelegate.showMainWindow()
+                    return
+                }
+                if let window = NSApplication.shared.windows.first {
+                    window.makeKeyAndOrderFront(nil)
+                    NSApplication.shared.activate(ignoringOtherApps: true)
+                }
             }
         }
     }
@@ -125,12 +127,17 @@ struct ContentView: View {
                         .padding()
                 }
             }
+
+            Spacer()
+            Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
+                .font(.caption)
+                .foregroundColor(.secondary)
         }
         .padding()
         .background(
             WindowAccessor { window in
-                Task { @MainActor in
-                    guard let window else { return }
+                guard let window else { return }
+                DispatchQueue.main.async {
                     (NSApplication.shared.delegate as? AppDelegate)?.attachWindowIfNeeded(window)
                 }
             }

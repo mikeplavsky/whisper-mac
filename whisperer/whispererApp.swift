@@ -158,9 +158,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @MainActor
+    private func applyMainWindowCollectionBehavior(_ window: NSWindow) {
+        window.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
+    }
+
+    @MainActor
     func configureMainWindow(_ window: NSWindow) {
         window.level = .floating
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        applyMainWindowCollectionBehavior(window)
         window.setFrame(NSRect(x: 0, y: 0, width: 200, height: 300), display: true)
         window.center()
         if shouldStartHidden {
@@ -178,39 +183,38 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let appWindows = NSApplication.shared.windows
-        if let existingMainWindow = appWindows.first(where: { isMainWindowCandidate($0) }) {
+        if let existingMainWindow = findMainWindowCandidate() {
             showExistingWindow(existingMainWindow)
             return
         }
 
         logger.warning("Show requested, but no main window exists; attempting to open a new one.")
-        if let openWindowAction = openWindowAction {
-            let existingWindowIDs = Set(appWindows.map { ObjectIdentifier($0) })
-            openWindowAction(id: "main")
-            Task { @MainActor in
-                if let newlyCreatedWindow = await waitForMainWindowCandidate(
-                    excluding: existingWindowIDs,
-                    attempts: 20,
-                    delayNanoseconds: 50_000_000
-                ) {
-                    showExistingWindow(newlyCreatedWindow)
-                } else if let anyMainWindow = findMainWindowCandidate() {
-                    showExistingWindow(anyMainWindow)
-                } else {
-                    logger.error("Requested a new window, but no main window appeared.")
-                }
-            }
-        } else {
+        guard let openWindowAction else {
             logger.error("OpenWindowAction is not available; cannot open a new window.")
+            return
+        }
+
+        let existingWindowIDs = Set(NSApplication.shared.windows.map { ObjectIdentifier($0) })
+        openWindowAction(id: "main")
+        Task { @MainActor in
+            if let newlyCreatedWindow = await waitForMainWindowCandidate(
+                excluding: existingWindowIDs,
+                attempts: 20,
+                delayNanoseconds: 50_000_000
+            ) {
+                showExistingWindow(newlyCreatedWindow)
+            } else if let anyMainWindow = findMainWindowCandidate() {
+                showExistingWindow(anyMainWindow)
+            } else {
+                logger.error("Requested a new window, but no main window appeared.")
+            }
         }
     }
 
     @MainActor
     private func showExistingWindow(_ windowToShow: NSWindow) {
         attachWindowIfNeeded(windowToShow)
-        windowToShow.collectionBehavior.insert(.canJoinAllSpaces)
-        windowToShow.collectionBehavior.insert(.fullScreenAuxiliary)
+        applyMainWindowCollectionBehavior(windowToShow)
 
         if windowToShow.isMiniaturized {
             windowToShow.deminiaturize(nil)

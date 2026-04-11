@@ -7,6 +7,12 @@ set -e
 BUILD_DIR=$(xcodebuild -project whisperer.xcodeproj -scheme whisperer -configuration Debug -showBuildSettings 2>/dev/null | grep -m 1 "BUILT_PRODUCTS_DIR" | awk '{print $3}')
 
 APP_PATH="$BUILD_DIR/whisperer.app"
+
+if [ ! -d "$APP_PATH" ]; then
+    echo "App not found, building first..."
+    xcodebuild -project whisperer.xcodeproj -scheme whisperer -configuration Debug build
+fi
+
 echo "Running $APP_PATH..."
 open "$APP_PATH"
 

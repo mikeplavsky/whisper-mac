@@ -9,3 +9,6 @@ BUILD_DIR=$(xcodebuild -project whisperer.xcodeproj -scheme whisperer -configura
 APP_PATH="$BUILD_DIR/whisperer.app"
 echo "Running $APP_PATH..."
 open "$APP_PATH"
+
+# Open Accessibility settings so you can verify the app has permissions
+open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"

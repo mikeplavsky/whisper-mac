@@ -1,15 +1,37 @@
 #!/bin/bash
-# Clean whisperer build artifacts
+# Clean whisperer build artifacts and remove stale app copies
 
 set -e
 
-echo "Cleaning build artifacts..."
-xcodebuild -project whisperer.xcodeproj -scheme whisperer clean -quiet
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+BUNDLE_ID="mikep.whisperer"
 
-# Also remove local derived data if it exists
-if [ -d ".xcode-deriveddata" ]; then
-    echo "Removing .xcode-deriveddata..."
-    rm -rf .xcode-deriveddata
+echo "Cleaning build artifacts..."
+xcodebuild -project "$SCRIPT_DIR/whisperer.xcodeproj" -scheme whisperer clean -quiet
+
+# Find and remove stale copies via Spotlight bundle identifier search
+FOUND_APPS=$(mdfind "kMDItemCFBundleIdentifier == '$BUNDLE_ID'" 2>/dev/null || true)
+
+if [ -n "$FOUND_APPS" ]; then
+    echo ""
+    echo "Removing stale copies of whisperer.app..."
+    while IFS= read -r app_path; do
+        echo "  $app_path — REMOVED"
+        rm -rf "$app_path"
+    done <<< "$FOUND_APPS"
 fi
 
+# Remove local DerivedData directory if it exists (leftover from old build config)
+if [ -d "$SCRIPT_DIR/DerivedData" ]; then
+    echo "Removing local DerivedData directory..."
+    rm -rf "$SCRIPT_DIR/DerivedData"
+fi
+
+# Also remove .xcode-deriveddata if it exists
+if [ -d "$SCRIPT_DIR/.xcode-deriveddata" ]; then
+    echo "Removing .xcode-deriveddata..."
+    rm -rf "$SCRIPT_DIR/.xcode-deriveddata"
+fi
+
+echo ""
 echo "Clean complete!"

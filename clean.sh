@@ -9,10 +9,6 @@ BUNDLE_ID="mikep.whisperer"
 echo "Cleaning build artifacts..."
 xcodebuild -project "$SCRIPT_DIR/whisperer.xcodeproj" -scheme whisperer clean -quiet
 
-# Determine the active build output directory
-ACTIVE_DIR=$(xcodebuild -project "$SCRIPT_DIR/whisperer.xcodeproj" -scheme whisperer -configuration Debug -showBuildSettings 2>/dev/null \
-    | grep -m 1 "BUILT_PRODUCTS_DIR" | awk '{print $3}')
-
 # Find and remove stale copies via Spotlight bundle identifier search
 FOUND_APPS=$(mdfind "kMDItemCFBundleIdentifier == '$BUNDLE_ID'" 2>/dev/null || true)
 

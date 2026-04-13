@@ -37,7 +37,11 @@ struct HistoryView: View {
                                 Divider()
                                 Button("Delete", role: .destructive) {
                                     modelContext.delete(record)
-                                    try? modelContext.save()
+                                    do {
+                                        try modelContext.save()
+                                    } catch {
+                                        print("Failed to delete transcription record: \(error.localizedDescription)")
+                                    }
                                 }
                             }
                     }

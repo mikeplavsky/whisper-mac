@@ -14,7 +14,6 @@ struct ContentView: View {
     @State private var transcription: String = ""
     @State private var isTranscribing = false
     @State private var errorMessage: String?
-    @State private var recordingStartTime: Date?
     @State private var showHistory = false
     private func updateCredentials(forAzure: Bool) {
         if forAzure {
@@ -57,6 +56,7 @@ struct ContentView: View {
                     Image(systemName: showHistory ? "mic" : "clock.arrow.circlepath")
                 }
                 .buttonStyle(.borderless)
+                .accessibilityLabel(showHistory ? "Show recorder" : "Show history")
                 .help(showHistory ? "Show recorder" : "Show history")
             }
             .padding(.horizontal)
@@ -239,7 +239,6 @@ struct ContentView: View {
                 url: fileURL, settings: settings)
             audioRecorder?.prepareToRecord()
             audioRecorder?.record()
-            recordingStartTime = Date()
             errorMessage = nil
         } catch {
             Task { @MainActor in
@@ -257,6 +256,7 @@ struct ContentView: View {
 
     func stopRecording() {
         print("Stopping recording...")
+        let duration = audioRecorder?.currentTime ?? 0
         audioRecorder?.stop()
         let recordingURL = audioRecorder?.url
         audioRecorder = nil
@@ -288,14 +288,6 @@ struct ContentView: View {
         isTranscribing = true
         statusBarManager.setTranscribing(true)
 
-        let duration: TimeInterval
-        if let startTime = recordingStartTime {
-            duration = Date().timeIntervalSince(startTime)
-        } else {
-            duration = 0
-        }
-        recordingStartTime = nil
-
         let config = TranscriptionConfig(
             url: serviceURL,
             apiKey: apiKey
@@ -321,7 +313,11 @@ struct ContentView: View {
 
                     let record = TranscriptionRecord(text: transcriptionText, durationSeconds: duration)
                     modelContext.insert(record)
-                    try? modelContext.save()
+                    do {
+                        try modelContext.save()
+                    } catch {
+                        print("Failed to save transcription record: \(error.localizedDescription)")
+                    }
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {

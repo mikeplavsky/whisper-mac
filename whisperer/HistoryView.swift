@@ -24,26 +24,28 @@ struct HistoryView: View {
             } else {
                 List {
                     ForEach(records) { record in
-                        TranscriptionRowView(record: record)
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                selectedRecord = record
+                        Button {
+                            selectedRecord = record
+                        } label: {
+                            TranscriptionRowView(record: record)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Copy") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(record.text, forType: .string)
                             }
-                            .contextMenu {
-                                Button("Copy") {
-                                    NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(record.text, forType: .string)
-                                }
-                                Divider()
-                                Button("Delete", role: .destructive) {
-                                    modelContext.delete(record)
-                                    do {
-                                        try modelContext.save()
-                                    } catch {
-                                        print("Failed to delete transcription record: \(error.localizedDescription)")
-                                    }
+                            Divider()
+                            Button("Delete", role: .destructive) {
+                                modelContext.delete(record)
+                                do {
+                                    try modelContext.save()
+                                } catch {
+                                    print("Failed to delete transcription record: \(error.localizedDescription)")
                                 }
                             }
+                        }
                     }
                 }
             }

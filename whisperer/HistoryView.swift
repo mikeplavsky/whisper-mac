@@ -56,7 +56,7 @@ struct HistoryView: View {
 struct TranscriptionDetailView: View {
     let record: TranscriptionRecord
     let onBack: () -> Void
-    @State private var copied = false
+    @State private var copyCount = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -74,9 +74,9 @@ struct TranscriptionDetailView: View {
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(record.text, forType: .string)
-                    copied = true
+                    copyCount += 1
                 } label: {
-                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(copyCount > 0 ? "Copied" : "Copy", systemImage: copyCount > 0 ? "checkmark" : "doc.on.doc")
                 }
                 .buttonStyle(.borderless)
             }
@@ -105,10 +105,10 @@ struct TranscriptionDetailView: View {
             }
         }
         .padding()
-        .task(id: copied) {
-            guard copied else { return }
+        .task(id: copyCount) {
+            guard copyCount > 0 else { return }
             try? await Task.sleep(for: .seconds(2))
-            copied = false
+            copyCount = 0
         }
     }
 }

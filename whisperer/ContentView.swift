@@ -1,9 +1,12 @@
 import AVFoundation
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
     let keyboardMonitor: KeyboardMonitor
     let statusBarManager: StatusBarManager
+
+    @Environment(\.modelContext) private var modelContext
 
     @State private var isRecording = false
     @State private var audioRecorder: AVAudioRecorder?
@@ -11,6 +14,8 @@ struct ContentView: View {
     @State private var transcription: String = ""
     @State private var isTranscribing = false
     @State private var errorMessage: String?
+    @State private var recordingStartTime: Date?
+    @State private var showHistory = false
     private func updateCredentials(forAzure: Bool) {
         if forAzure {
             serviceURL = UserDefaults.standard.string(forKey: "AZURE_OPENAI_ENDPOINT") ?? ""
@@ -45,6 +50,63 @@ struct ContentView: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button(action: { showHistory.toggle() }) {
+                    Image(systemName: showHistory ? "mic" : "clock.arrow.circlepath")
+                }
+                .buttonStyle(.borderless)
+                .help(showHistory ? "Show recorder" : "Show history")
+            }
+            .padding(.horizontal)
+            .padding(.top, 8)
+
+            if showHistory {
+                HistoryView()
+            } else {
+                mainContentView
+            }
+        }
+        .padding()
+        .background(
+            WindowAccessor { window in
+                guard let window else { return }
+                DispatchQueue.main.async {
+                    (NSApplication.shared.delegate as? AppDelegate)?.attachWindowIfNeeded(window)
+                }
+            }
+        )
+        .onAppear {
+            // Migrate API keys from UserDefaults to Keychain on first run
+            KeychainManager.shared.migrateFromUserDefaults()
+
+            setupKeyboardMonitor()
+            checkMicrophonePermission()
+
+            // Re-check apiKey after migration
+            if apiKey.isEmpty {
+                let isAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
+                apiKey = isAzure ? (KeychainManager.shared.azureOpenAIKey ?? "") : (KeychainManager.shared.openAIKey ?? "")
+            }
+            showSettings = apiKey.isEmpty || serviceURL.isEmpty
+
+            statusBarManager.setClearAPIKeyCallback {
+                DispatchQueue.main.async {
+                    apiKey = ""
+                    tempApiKey = ""
+                    KeychainManager.shared.openAIKey = nil
+                    KeychainManager.shared.azureOpenAIKey = nil
+                    UserDefaults.standard.removeObject(forKey: "TRANSCRIPTION_SERVICE_URL")
+                    UserDefaults.standard.removeObject(forKey: "AZURE_OPENAI_ENDPOINT")
+                    serviceURL = UserDefaults.standard.bool(forKey: "IS_USING_AZURE") ? "" : "https://api.openai.com/v1/audio/transcriptions"
+                    showSettings = true
+                }
+            }
+        }
+    }
+
+    private var mainContentView: some View {
         VStack(spacing: 20) {
             Toggle("Use Azure OpenAI", isOn: Binding(
                 get: { isUsingAzure },
@@ -120,42 +182,6 @@ struct ContentView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
-        .padding()
-        .background(
-            WindowAccessor { window in
-                guard let window else { return }
-                DispatchQueue.main.async {
-                    (NSApplication.shared.delegate as? AppDelegate)?.attachWindowIfNeeded(window)
-                }
-            }
-        )
-        .onAppear {
-            // Migrate API keys from UserDefaults to Keychain on first run
-            KeychainManager.shared.migrateFromUserDefaults()
-
-            setupKeyboardMonitor()
-            checkMicrophonePermission()
-
-            // Re-check apiKey after migration
-            if apiKey.isEmpty {
-                let isAzure = UserDefaults.standard.bool(forKey: "IS_USING_AZURE")
-                apiKey = isAzure ? (KeychainManager.shared.azureOpenAIKey ?? "") : (KeychainManager.shared.openAIKey ?? "")
-            }
-            showSettings = apiKey.isEmpty || serviceURL.isEmpty
-
-            statusBarManager.setClearAPIKeyCallback {
-                DispatchQueue.main.async {
-                    apiKey = ""
-                    tempApiKey = ""
-                    KeychainManager.shared.openAIKey = nil
-                    KeychainManager.shared.azureOpenAIKey = nil
-                    UserDefaults.standard.removeObject(forKey: "TRANSCRIPTION_SERVICE_URL")
-                    UserDefaults.standard.removeObject(forKey: "AZURE_OPENAI_ENDPOINT")
-                    serviceURL = UserDefaults.standard.bool(forKey: "IS_USING_AZURE") ? "" : "https://api.openai.com/v1/audio/transcriptions"
-                    showSettings = true
-                }
-            }
-        }
     }
 
     private func setupKeyboardMonitor() {
@@ -213,6 +239,7 @@ struct ContentView: View {
                 url: fileURL, settings: settings)
             audioRecorder?.prepareToRecord()
             audioRecorder?.record()
+            recordingStartTime = Date()
             errorMessage = nil
         } catch {
             Task { @MainActor in
@@ -261,6 +288,14 @@ struct ContentView: View {
         isTranscribing = true
         statusBarManager.setTranscribing(true)
 
+        let duration: TimeInterval
+        if let startTime = recordingStartTime {
+            duration = Date().timeIntervalSince(startTime)
+        } else {
+            duration = 0
+        }
+        recordingStartTime = nil
+
         let config = TranscriptionConfig(
             url: serviceURL,
             apiKey: apiKey
@@ -283,6 +318,10 @@ struct ContentView: View {
                     transcription = transcriptionText
                     errorMessage = nil
                     KeyboardManager.typeText(transcriptionText)
+
+                    let record = TranscriptionRecord(text: transcriptionText, durationSeconds: duration)
+                    modelContext.insert(record)
+                    try? modelContext.save()
                 }
             } catch TranscriptionError.invalidAPIKey {
                 await MainActor.run {

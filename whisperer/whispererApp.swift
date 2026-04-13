@@ -6,12 +6,22 @@
 //
 
 import SwiftUI
+import SwiftData
 import OSLog
 
 @main
 struct whispererApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    
+    let modelContainer: ModelContainer
+
+    init() {
+        do {
+            modelContainer = try ModelContainer(for: TranscriptionRecord.self)
+        } catch {
+            fatalError("Failed to create ModelContainer: \(error)")
+        }
+    }
+
     var body: some Scene {
         WindowGroup(id: "main") {
             ContentView(
@@ -26,6 +36,7 @@ struct whispererApp: App {
                 }
             )
         }
+        .modelContainer(modelContainer)
     }
 }
 

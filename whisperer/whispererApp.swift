@@ -16,7 +16,11 @@ struct whispererApp: App {
 
     init() {
         do {
-            modelContainer = try ModelContainer(for: TranscriptionRecord.self)
+            let appSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            let storeURL = appSupportURL.appendingPathComponent("whisperer/TranscriptionHistory.store")
+            try FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let config = ModelConfiguration(url: storeURL)
+            modelContainer = try ModelContainer(for: TranscriptionRecord.self, configurations: config)
         } catch {
             fatalError("Failed to create ModelContainer: \(error)")
         }

@@ -17,7 +17,9 @@ struct whispererApp: App {
     init() {
         do {
             let appSupportURL = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            let storeURL = appSupportURL.appendingPathComponent("whisperer/TranscriptionHistory.store")
+            let appDirectoryName = Bundle.main.bundleIdentifier ?? "whisperer"
+            let appDirectoryURL = appSupportURL.appendingPathComponent(appDirectoryName, isDirectory: true)
+            let storeURL = appDirectoryURL.appendingPathComponent("TranscriptionHistory.store")
             try FileManager.default.createDirectory(at: storeURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             let config = ModelConfiguration(url: storeURL)
             modelContainer = try ModelContainer(for: TranscriptionRecord.self, configurations: config)

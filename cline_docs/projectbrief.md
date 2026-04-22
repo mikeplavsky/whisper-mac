@@ -7,6 +7,7 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
 1. **Voice Transcription**
    - Real-time voice recording via Globe key
    - OpenAI Whisper API integration
+   - Support for multiple spoken languages via model auto-detection
    - System-wide text input compatibility
 
 2. **Proofreading**

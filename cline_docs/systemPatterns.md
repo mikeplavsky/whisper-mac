@@ -22,7 +22,6 @@ The application follows a modular architecture with clear separation of concerns
    - StatusBarManager: Controls system tray integration
    - KeyboardManager: Handles system-wide text input
    - KeyboardMonitor: Manages global keyboard event monitoring
-   - InputLanguageManager: Handles language detection
 
 ## Design Patterns
 
@@ -42,7 +41,6 @@ The application follows a modular architecture with clear separation of concerns
 
 ### 4. Singleton Pattern
 - StatusBarManager for system tray
-- InputLanguageManager for language detection
 
 ### 5. Delegate Pattern
 - AppDelegate for application lifecycle
@@ -145,7 +143,6 @@ whisperer/
 │   └── StatusBarManager.swift
 ├── Input Handling
 │   ├── KeyboardManager.swift
-│   ├── KeyboardMonitor.swift
-│   └── InputLanguageManager.swift
+│   └── KeyboardMonitor.swift
 └── Resources
     └── Assets.xcassets

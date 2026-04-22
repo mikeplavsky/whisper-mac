@@ -11,7 +11,7 @@
 
 2. **Transcription**
    - ✅ OpenAI Whisper integration
-   - ✅ Language detection
+   - ✅ Model-based language auto-detection
    - ✅ Error handling
    - ✅ Timeout management
 
@@ -36,24 +36,19 @@
 ## What's Left to Build
 
 ### Features
-1. **Language Support**
-   - ⏳ Additional language detection
-   - ⏳ Language-specific prompts
-   - ⏳ Custom language models
-
-2. **User Experience**
+1. **User Experience**
    - ⏳ Customizable keyboard shortcuts
    - ⏳ Advanced audio settings
    - ⏳ Progress indicators
    - ⏳ Activity history
 
-3. **Performance**
+2. **Performance**
    - ⏳ Offline mode
    - ⏳ Caching system
    - ⏳ Battery optimization
    - ⏳ Rate limiting
 
-4. **Settings**
+3. **Settings**
    - ⏳ Audio configuration
    - ⏳ Model selection
    - ⏳ Appearance options
@@ -127,7 +122,6 @@
 3. **Medium Term (3-6 months)**
    - Research and plan offline capabilities
    - Design customizable shortcuts system
-   - Evaluate additional language support
    - Implement analytics for usage patterns
 
 4. **Long Term (6+ months)**

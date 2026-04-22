@@ -11,6 +11,7 @@
 
 2. **Transcription**
    - ✅ OpenAI Whisper integration
+   - ✅ Model-based language auto-detection
    - ✅ Error handling
    - ✅ Timeout management
 

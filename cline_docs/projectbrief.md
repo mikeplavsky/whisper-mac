@@ -7,7 +7,6 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
 1. **Voice Transcription**
    - Real-time voice recording via Globe key
    - OpenAI Whisper API integration
-   - Automatic language detection (English/Russian)
    - System-wide text input compatibility
 
 2. **Proofreading**
@@ -30,7 +29,6 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
 1. **Accessibility**
    - Make voice input accessible in any application
    - Provide intuitive, non-intrusive interface
-   - Support multiple languages
    - Enable quick activation through global shortcuts
 
 2. **Quality**
@@ -48,7 +46,6 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
 ## Target Audience
 1. **Primary Users**
    - macOS users who prefer voice input
-   - Multilingual users (English/Russian)
    - Users with accessibility needs
    - Professionals requiring hands-free input
 
@@ -61,7 +58,6 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
 ## Success Criteria
 1. **Functionality**
    - Reliable voice recording and transcription
-   - Accurate language detection
    - Effective proofreading when enabled
    - Stable system integration
 
@@ -82,7 +78,6 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
 ### In Scope
 1. **Core Features**
    - Voice recording and transcription
-   - Language detection (English/Russian)
    - Optional proofreading
    - System tray integration
    - Global shortcuts
@@ -100,7 +95,6 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
    - Local model processing
    - Advanced audio configuration
    - Custom keyboard shortcuts
-   - Extensive language support
    - Speech synthesis
    - Cloud storage integration
 
@@ -112,7 +106,6 @@ Whisperer is a macOS application that provides seamless voice-to-text transcript
 
 ## Future Considerations
 1. **Feature Expansion**
-   - Additional language support
    - Customizable shortcuts
    - Advanced audio settings
    - Offline mode

@@ -32,39 +32,3 @@ struct ProviderDetectionTests {
         #expect(provider == .openAI)
     }
 }
-
-// MARK: - Input Language Manager Tests
-
-struct InputLanguageManagerTests {
-
-    @Test func detectsRussianLanguage() {
-        let output = """
-        (
-            {
-                "KeyboardLayout Name" = "Russian";
-                "InputSourceKind" = "Keyboard Layout";
-            }
-        )
-        """
-        let code = InputLanguageManager.parseLanguageCode(from: output)
-        #expect(code == "ru")
-    }
-
-    @Test func defaultsToEnglishForNonRussian() {
-        let output = """
-        (
-            {
-                "KeyboardLayout Name" = "US";
-                "InputSourceKind" = "Keyboard Layout";
-            }
-        )
-        """
-        let code = InputLanguageManager.parseLanguageCode(from: output)
-        #expect(code == "en")
-    }
-
-    @Test func defaultsToEnglishForEmptyOutput() {
-        let code = InputLanguageManager.parseLanguageCode(from: "")
-        #expect(code == "en")
-    }
-}

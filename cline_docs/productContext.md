@@ -5,10 +5,9 @@ Whisperer is a macOS application designed to provide seamless voice-to-text tran
 
 ## Problems Solved
 1. **Universal Voice Input**: Enables voice-to-text input in any application without requiring specific app integration
-2. **Language Barrier**: Supports multiple languages (currently English and Russian) with automatic language detection
-3. **Text Quality**: Offers optional proofreading to improve the quality and correctness of transcribed text
-4. **Accessibility**: Makes voice input more accessible through global keyboard shortcuts
-5. **Non-intrusive Design**: Operates from the system tray with a floating window interface that stays out of the way
+2. **Text Quality**: Offers optional proofreading to improve the quality and correctness of transcribed text
+3. **Accessibility**: Makes voice input more accessible through global keyboard shortcuts
+4. **Non-intrusive Design**: Operates from the system tray with a floating window interface that stays out of the way
 
 ## How It Works
 1. **Activation**:
@@ -18,7 +17,7 @@ Whisperer is a macOS application designed to provide seamless voice-to-text tran
 
 2. **Processing**:
    - Audio is recorded and sent to OpenAI's Whisper API
-   - Language is automatically detected (English/Russian)
+   - The transcription model auto-detects the spoken language
    - Optional proofreading through GPT-4 if enabled
 
 3. **Output**:
@@ -35,10 +34,9 @@ Whisperer is a macOS application designed to provide seamless voice-to-text tran
 
 ## Key Features
 1. Real-time voice recording
-2. Automatic language detection
-3. OpenAI Whisper integration
-4. Optional GPT-4 proofreading
-5. System-wide text input
-6. Status bar controls
-7. Floating window interface
-8. Customizable proofreading prompt
+2. OpenAI Whisper integration
+3. Optional GPT-4 proofreading
+4. System-wide text input
+5. Status bar controls
+6. Floating window interface
+7. Customizable proofreading prompt

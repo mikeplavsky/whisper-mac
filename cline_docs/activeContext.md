@@ -6,7 +6,6 @@ The application is in a stable production state with all core requirements met:
 - Support for both OpenAI and Azure OpenAI transcription
 - Proofreading via GPT-4 (Control+Globe, OpenAI only)
 - System tray integration with status indicators
-- Language detection (English/Russian)
 - Global keyboard shortcuts
 - Settings persistence (API keys, endpoints, proofreading prompt)
 - Error handling and user feedback
@@ -37,10 +36,10 @@ The application is in a stable production state with all core requirements met:
    - Global keyboard monitoring for Globe key
    - Floating window interface
 
-4. Language support:
-   - Added automatic language detection
-   - Support for English and Russian languages
-   - Integration with system input sources
+4. Removed keyboard-based language detection:
+   - The transcription model now auto-detects the spoken language
+   - Deleted `InputLanguageManager` and its tests
+   - Removed the `language` form field from the Whisper API request
 
 5. UI/UX improvements:
    - Status bar icons for different states
@@ -50,7 +49,6 @@ The application is in a stable production state with all core requirements met:
 
 ## Next Steps
 1. Potential Improvements:
-   - Support for additional languages
    - Azure OpenAI support for proofreading service
    - Customizable keyboard shortcuts
    - Advanced audio settings
@@ -96,7 +94,6 @@ The application is in a stable production state with all core requirements met:
    - Evaluating provider switching experience
 
 4. **Future Planning**
-   - Evaluating additional language support
    - Researching offline capabilities
    - Considering customization options
    - Planning battery optimizations

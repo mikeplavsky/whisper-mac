@@ -41,7 +41,6 @@ Whisperer is a macOS menu bar application for voice-to-text transcription using 
 - `StatusBarManager.swift` - Menu bar icon and menu management (singleton pattern)
 - `KeyboardMonitor.swift` - Global keyboard event monitoring for Globe key
 - `KeyboardManager.swift` - Simulates keystrokes to type text into active app
-- `InputLanguageManager.swift` - Detects current input language (English/Russian)
 
 ### Data Flow
 

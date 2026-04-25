@@ -42,6 +42,8 @@ struct TranscriptionResponse: Codable {
 }
 
 class TranscriptionService {
+    static let transcriptionLanguage = "en"
+
     private let config: TranscriptionConfig
 
     init(config: TranscriptionConfig) {
@@ -61,26 +63,7 @@ class TranscriptionService {
         }
     }
 
-    func transcribe(audioFileURL: URL) async throws -> String {
-        let url = URL(string: config.url)!
-        var request = URLRequest(url: url)
-
-        let boundary = UUID().uuidString
-        request.httpMethod = "POST"
-        
-        // Set authentication header based on detected provider
-        let provider = Provider.detect(from: config.url)
-        switch provider {
-        case .openAI:
-            request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
-        case .azure:
-            // Azure OpenAI requires api-key header
-            request.setValue(config.apiKey, forHTTPHeaderField: "api-key")
-        }
-        request.setValue(
-            "multipart/form-data; boundary=\(boundary)",
-            forHTTPHeaderField: "Content-Type")
-
+    func makeMultipartBody(audioFileURL: URL, boundary: String) throws -> Data {
         var data = Data()
 
         // Add audio file
@@ -98,10 +81,40 @@ class TranscriptionService {
                 using: .utf8)!)
         data.append("gpt-4o-transcribe".data(using: .utf8)!)
 
+        // Always ask the transcription API to interpret audio as English.
+        data.append("\r\n--\(boundary)\r\n".data(using: .utf8)!)
+        data.append(
+            "Content-Disposition: form-data; name=\"language\"\r\n\r\n".data(
+                using: .utf8)!)
+        data.append(Self.transcriptionLanguage.data(using: .utf8)!)
+
         // End boundary
         data.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
 
-        request.httpBody = data
+        return data
+    }
+
+    func transcribe(audioFileURL: URL) async throws -> String {
+        let url = URL(string: config.url)!
+        var request = URLRequest(url: url)
+
+        let boundary = UUID().uuidString
+        request.httpMethod = "POST"
+
+        // Set authentication header based on detected provider
+        let provider = Provider.detect(from: config.url)
+        switch provider {
+        case .openAI:
+            request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
+        case .azure:
+            // Azure OpenAI requires api-key header
+            request.setValue(config.apiKey, forHTTPHeaderField: "api-key")
+        }
+        request.setValue(
+            "multipart/form-data; boundary=\(boundary)",
+            forHTTPHeaderField: "Content-Type")
+
+        request.httpBody = try makeMultipartBody(audioFileURL: audioFileURL, boundary: boundary)
 
         do {
             let (responseData, response) = try await withTimeout(seconds: config.timeout) {

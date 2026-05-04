@@ -112,3 +112,9 @@ project.xcworkspace/
 # Code coverage/profiling data
 *.profraw
 *.profdata
+
+# Obsidian workspace (user-specific UI state)
+.obsidian/workspace.json
+.obsidian/workspaces.json
+.obsidian/graph.json
+.obsidian/cache/

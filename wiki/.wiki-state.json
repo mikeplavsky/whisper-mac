@@ -1,0 +1,103 @@
+{
+  "last_sync_commit": "9cd765a661b61bf9fe6820c8f3f44e3ee24b39a7",
+  "last_sync_date": "2026-05-04T00:00:00Z",
+  "pending": [],
+  "pages": {
+    "wiki/code-index/entry-points.md": {
+      "sources": ["whisperer/whispererApp.swift", "whisperer/KeyboardMonitor.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/code-index/important-files.md": {
+      "sources": ["whisperer/whispererApp.swift", "whisperer/ContentView.swift", "whisperer/TranscriptionService.swift", "whisperer/KeyboardMonitor.swift", "whisperer/KeyboardManager.swift", "whisperer/StatusBarManager.swift", "whisperer/KeychainManager.swift", "whisperer/HistoryView.swift", "whisperer/TranscriptionRecord.swift", "whisperer/WindowAccessor.swift", "whisperer/WindowDelegateProxy.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/overview.md": {
+      "sources": ["whisperer/ContentView.swift", "whisperer/whispererApp.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/modules/app-shell.md": {
+      "sources": ["whisperer/whispererApp.swift", "whisperer/WindowAccessor.swift", "whisperer/WindowDelegateProxy.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/modules/transcription.md": {
+      "sources": ["whisperer/TranscriptionService.swift", "whisperer/TranscriptionRecord.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/modules/input-monitoring.md": {
+      "sources": ["whisperer/KeyboardMonitor.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/modules/text-injection.md": {
+      "sources": ["whisperer/KeyboardManager.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/modules/status-bar.md": {
+      "sources": ["whisperer/StatusBarManager.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/modules/credentials.md": {
+      "sources": ["whisperer/KeychainManager.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/modules/ui.md": {
+      "sources": ["whisperer/ContentView.swift", "whisperer/HistoryView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/voice-recording.md": {
+      "sources": ["whisperer/KeyboardMonitor.swift", "whisperer/ContentView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/transcription.md": {
+      "sources": ["whisperer/TranscriptionService.swift", "whisperer/ContentView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/text-injection.md": {
+      "sources": ["whisperer/KeyboardManager.swift", "whisperer/ContentView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/provider-switching.md": {
+      "sources": ["whisperer/TranscriptionService.swift", "whisperer/ContentView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/transcription-history.md": {
+      "sources": ["whisperer/HistoryView.swift", "whisperer/TranscriptionRecord.swift", "whisperer/ContentView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/menu-bar.md": {
+      "sources": ["whisperer/StatusBarManager.swift", "whisperer/whispererApp.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/features/credential-management.md": {
+      "sources": ["whisperer/KeychainManager.swift", "whisperer/ContentView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/flows/record-transcribe-type.md": {
+      "sources": ["whisperer/KeyboardMonitor.swift", "whisperer/ContentView.swift", "whisperer/TranscriptionService.swift", "whisperer/KeyboardManager.swift", "whisperer/StatusBarManager.swift", "whisperer/TranscriptionRecord.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/flows/provider-configuration.md": {
+      "sources": ["whisperer/ContentView.swift", "whisperer/KeychainManager.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/architecture/overview.md": {
+      "sources": ["whisperer/whispererApp.swift", "whisperer/ContentView.swift", "whisperer/TranscriptionService.swift", "whisperer/KeyboardMonitor.swift", "whisperer/KeyboardManager.swift", "whisperer/StatusBarManager.swift", "whisperer/KeychainManager.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/patterns.md": {
+      "sources": ["whisperer/whispererApp.swift", "whisperer/WindowDelegateProxy.swift", "whisperer/TranscriptionService.swift", "whisperer/KeychainManager.swift", "whisperer/ContentView.swift"],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/onboarding/first-day-guide.md": {
+      "sources": [],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/HOME.md": {
+      "sources": [],
+      "updated": "2026-05-04T00:00:00Z"
+    },
+    "wiki/log.md": {
+      "sources": [],
+      "updated": "2026-05-04T00:00:00Z"
+    }
+  }
+}
